@@ -9,9 +9,11 @@ import {
 import {
   signOut,
   onAuthStateChanged,
-  createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  sendPasswordResetEmail, sendEmailVerification, updateProfile
+  updateProfile,
+  RecaptchaVerifier,
+  signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
 
 /* ---------- Elements ---------- */
 const searchInput = document.getElementById("searchCampaignInput");
@@ -345,11 +347,13 @@ menuDiscussion.onclick = async (e) => {
   
     const userData = {
       uid: user.uid,
+      phone: user.phoneNumber || null,
+      email: user.email || null,
       pseudo,
-      email: user.email,
       photoURL: user.photoURL || 'default.jpg',
       lastLogin: serverTimestamp()
     };
+    
   
     if (!snap.exists()) {
       userData.createdAt = serverTimestamp();
@@ -1465,6 +1469,7 @@ async function createSession({
     isPublic: !!isPublic,
     groupId,
     invitedEmails: invitedEmails || [],
+    invitedUsers: [],
     inviteCode: inviteCode || null,
     createdBy: user.uid,
     adminPhotoURL: user.photoURL || 'default.jpg',
@@ -1572,6 +1577,13 @@ async function loadSessions() {
       userEmail &&
       Array.isArray(d.invitedEmails) &&
       d.invitedEmails.map(x => x.toLowerCase()).includes(userEmail)
+    ) visible = true;
+
+    // nouveau système UID
+    if (
+      user &&
+      Array.isArray(d.invitedUsers) &&
+      d.invitedUsers.includes(user.uid)
     ) visible = true;
 
     // 🆕 NOUVEAU : via groupe
@@ -3908,14 +3920,20 @@ function openInviteCodeModal() {
     const sessionDoc = snap.docs[0];
     const sessionData = sessionDoc.data();
 
-    if (sessionData.invitedEmails?.includes(user.email)) {
-      showModalFeedback("Vous êtes déjà invité.");
-      return;
-    }
+   // déjà invité ?
+if (
+  sessionData.invitedUsers?.includes(user.uid) ||
+  sessionData.invitedEmails?.includes(user.email)
+) {
+  showModalFeedback("Vous êtes déjà invité.");
+  return;
+}
 
-    await updateDoc(doc(db, "sessions", sessionDoc.id), {
-      invitedEmails: arrayUnion(user.email)
-    });
+// écrire uniquement UID
+await updateDoc(doc(db, "sessions", sessionDoc.id), {
+  invitedUsers: arrayUnion(user.uid)
+});
+
 
 
     showModalFeedback("Invitation acceptée 🎉");
@@ -4778,3 +4796,74 @@ if (!consentCheckbox.checked) {
   return;
 }
 */
+
+
+/* ================= PHONE AUTH ================= */
+
+let confirmationResult = null;
+let recaptchaVerifier = null;
+
+function getRecaptcha() {
+  if (!recaptchaVerifier) {
+    recaptchaVerifier = new RecaptchaVerifier(auth, "global-recaptcha", {
+      size: "invisible"
+    });
+  }
+  return recaptchaVerifier;
+}
+
+
+function normalizePhone(phone) {
+  phone = phone.replace(/\s+/g, "");
+
+  if (phone.startsWith("0")) {
+    return "+33" + phone.slice(1);
+  }
+  return phone;
+}
+
+document.getElementById("sendCodeBtn")?.addEventListener("click", async () => {
+  try {
+
+    // 🔥 IMPORTANT : WhatsApp behavior
+    if (auth.currentUser) {
+      await signOut(auth);
+    }
+
+    const phone = normalizePhone(
+      document.getElementById("phoneInput").value
+    );
+    console.log("PHONE SENT =", phone);
+
+    const appVerifier = getRecaptcha();
+
+    confirmationResult = await signInWithPhoneNumber(
+      auth,
+      phone,
+      appVerifier
+    );
+    
+
+    showModalFeedback("Code envoyé 📩", "success");
+    document.getElementById("codeStep").style.display = "block";
+
+  } catch (e) {
+    console.error(e);
+    showModalFeedback("Impossible d'envoyer le code", "error");
+  }
+});
+
+document.getElementById("confirmCodeBtn")?.addEventListener("click", async () => {
+  try {
+    const code = document.getElementById("codeInput").value;
+
+    await confirmationResult.confirm(code);
+
+    showModalFeedback("Connexion réussie 🎉", "success");
+
+  } catch (e) {
+    console.error(e);
+    showModalFeedback("Code invalide", "error");
+  }
+});
+

@@ -58,12 +58,24 @@
     
       <!-- Authentification -->
       <div id="authPage" class="card">
+
     
         <div class="auth-tabs">
           <button class="auth-tab active" data-tab="loginPanel">Se connecter</button>
           <button class="auth-tab" data-tab="signupPanel">S'inscrire</button>
         </div>
-    
+        <div id="phoneAuthBox">
+          <input id="phoneInput" placeholder="+33612345678">
+          <button id="sendCodeBtn" class="btn btn-success">Recevoir le code</button>
+        
+          <div id="codeStep" style="display:none">
+            <input id="codeInput" placeholder="123456">
+            <button id="confirmCodeBtn" class="btn btn-success">Se connecter</button>
+          </div>
+        
+          <div id="recaptcha-container"></div>
+        </div>
+        
         <!-- Connexion -->
         <div id="loginPanel" class="auth-panel active">
           <div class="card">
@@ -318,6 +330,7 @@
 
   <script type="module" src="firebase.js"></script>
   <script type="module" src="app.js"></script>
+  <div id="global-recaptcha"></div>
 
 </body>
 
