@@ -7,6 +7,7 @@ import {
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFunctions } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCNIiRcuKvD0O81PGszjR6bNGGGCXNWC_o",
@@ -35,3 +36,5 @@ export function juzDocPathParts(sessionId, juzNumber){
   sessionId = sessionId || DEFAULT_SESSION_ID;
   return [SESSIONS_COLLECTION, sessionId, 'juz', String(juzNumber)];
 }
+
+export const functions = getFunctions(app, "europe-west1");

@@ -14,6 +14,11 @@ import {
   signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
+import { getNormalizedPhones } from "./contacts.native.js";
+import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js";
+import { functions } from "./firebase.js";
+
+
 
 /* ---------- Elements ---------- */
 const searchInput = document.getElementById("searchCampaignInput");
@@ -273,6 +278,65 @@ const sessionView = document.getElementById('sessionView');
 
 
 /* ---------- Initialization ---------- */
+
+
+async function syncContactsWithFirebase() {
+
+  if (!window.Capacitor?.isNativePlatform?.()) {
+    showModalFeedback(
+      "La synchronisation des contacts est disponible uniquement sur mobile 📱",
+      "info",
+      4000
+    );
+    return [];
+  }
+  
+
+  const phones = await getNormalizedPhones();
+
+  const hashes = [];
+  for (const p of phones) {
+    hashes.push(await sha256(p));
+  }
+
+  const call = httpsCallable(functions, "matchContacts");
+  const res = await call({ hashes });
+
+  return res.data;
+}
+
+function openContactsModal(users) {
+
+  const modal = openModal(`
+    <div class="modal-card card" style="max-width:520px">
+      <h3>Mes contacts sur Together</h3>
+      <div id="contactsList"></div>
+      <button id="closeContacts" class="btn">Fermer</button>
+    </div>
+  `);
+
+  modal.querySelector("#closeContacts").onclick = () => closeModal(modal);
+
+  const list = modal.querySelector("#contactsList");
+
+  if (!users.length) {
+    list.innerHTML = "<div class='empty-state'>Aucun contact trouvé</div>";
+    return;
+  }
+
+  users.forEach(u => {
+    const row = document.createElement("div");
+    row.className = "contact-row";
+
+    row.innerHTML = `
+      <img src="${u.photoURL || 'default.jpg'}" class="avatar-sm">
+      <span>${u.pseudo || u.phone}</span>
+      <button class="btn small add-contact">Ajouter</button>
+    `;
+
+    list.appendChild(row);
+  });
+}
 
 
 async function sha256(str) {
@@ -4194,12 +4258,19 @@ function sanitizePseudo(value) {
     .replace(/[^a-zA-Z0-9]/g, '')
     .slice(0, 14);
 }
-
+/*
 profileEditionLink?.addEventListener("click", (e) => {
   e.preventDefault();
   loadProfile();
   openProfileCodeModal();
 
+});
+*/
+profileEditionLink?.addEventListener("click", async (e) => {
+  e.preventDefault();
+
+  const users = await syncContactsWithFirebase();
+  openContactsModal(users);
 });
 
 
