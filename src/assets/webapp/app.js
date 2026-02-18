@@ -14,7 +14,7 @@ import {
   signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-import { getNormalizedPhones } from "./contacts.native.js";
+
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js";
 import { functions } from "./firebase.js";
 
@@ -280,30 +280,7 @@ const sessionView = document.getElementById('sessionView');
 /* ---------- Initialization ---------- */
 
 
-async function syncContactsWithFirebase() {
 
-  if (!window.Capacitor?.isNativePlatform?.()) {
-    showModalFeedback(
-      "La synchronisation des contacts est disponible uniquement sur mobile 📱",
-      "info",
-      4000
-    );
-    return [];
-  }
-  
-
-  const phones = await getNormalizedPhones();
-
-  const hashes = [];
-  for (const p of phones) {
-    hashes.push(await sha256(p));
-  }
-
-  const call = httpsCallable(functions, "matchContacts");
-  const res = await call({ hashes });
-
-  return res.data;
-}
 
 function openContactsModal(users) {
 
@@ -347,6 +324,36 @@ async function sha256(str) {
   return hashArray
     .map(b => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+async function syncContactsWithFirebase(phones) {
+
+  if (!phones || !phones.length) return [];
+
+  showModalFeedback("Synchronisation des contacts...", "info", 3000);
+
+  const hashes = [];
+
+  for (const phone of phones) {
+    try {
+      const hash = await sha256(phone);
+      hashes.push(hash);
+    } catch (e) {
+      console.warn("hash error", phone);
+    }
+  }
+
+  try {
+    const call = httpsCallable(functions, "matchContacts");
+    const res = await call({ hashes });
+
+    return res.data || [];
+
+  } catch (err) {
+    console.error("matchContacts error", err);
+    showModalFeedback("Erreur lors de la recherche des contacts", "error");
+    return [];
+  }
 }
 
 

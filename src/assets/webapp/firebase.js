@@ -18,7 +18,9 @@ export const firebaseConfig = {
   appId: "1:444689419534:web:e0cb11f55e57354eaadb5f"
 };
 
+
 export const app = initializeApp(firebaseConfig);
+export const functions = getFunctions(app, "europe-west1");
 export const db = getFirestore(app);
 //export const sessionPath = "sessions/defaultSession/juz";
 export const auth = getAuth(app);
@@ -37,4 +39,4 @@ export function juzDocPathParts(sessionId, juzNumber){
   return [SESSIONS_COLLECTION, sessionId, 'juz', String(juzNumber)];
 }
 
-export const functions = getFunctions(app, "europe-west1");
+
