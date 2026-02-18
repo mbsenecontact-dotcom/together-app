@@ -275,6 +275,15 @@ const sessionView = document.getElementById('sessionView');
 /* ---------- Initialization ---------- */
 
 
+async function sha256(str) {
+  const buf = new TextEncoder().encode(str);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", buf);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+
+  return hashArray
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 
 (async function init() {
@@ -360,6 +369,16 @@ menuDiscussion.onclick = async (e) => {
       await setDoc(userRef, userData);
     } else {
       await setDoc(userRef, userData, { merge: true });
+      // index téléphone → uid
+      if (user.phoneNumber) {
+        const hash = await sha256(user.phoneNumber);
+
+        await setDoc(doc(db, "phoneIndex", hash), {
+          uid: user.uid,
+          phone: user.phoneNumber,
+          updatedAt: serverTimestamp()
+        });
+      }
     }
   
     document.querySelector('#menuUserAvatar img').src =
@@ -841,6 +860,15 @@ function openCreateGroupModal() {
   };
 }
 */
+async function getUidFromPhone(phone) {
+  if (!phone) return null;
+
+  const hash = await sha256(phone);
+  const snap = await getDoc(doc(db, "phoneIndex", hash));
+
+  return snap.exists() ? snap.data().uid : null;
+}
+
 
 function openCreateGroupModal() {
   const modal = openModal(`
@@ -850,13 +878,6 @@ function openCreateGroupModal() {
       <input id="groupName" placeholder="Nom du groupe" />
       <textarea id="groupDesc" placeholder="Description (optionnelle)"></textarea>
 
-      <hr>
-
-      <h4>👥 Membres</h4>
-      <div id="membersContainer"></div>
-      <button id="addMemberBtn" class="btn small">
-        + Ajouter un membre
-      </button>
 
       <hr>
 
@@ -879,27 +900,9 @@ function openCreateGroupModal() {
     </div>
   `);
 
-  const membersContainer = modal.querySelector("#membersContainer");
+
   const campaignsContainer = modal.querySelector("#campaignsContainer");
 
-  /* ===============================
-     👥 AJOUT MEMBRE
-  =============================== */
-
-  modal.querySelector("#addMemberBtn").onclick = () => {
-    const div = document.createElement("div");
-    div.className = "group-member-row";
-
-    div.innerHTML = `
-      <input type="email" placeholder="Email du membre" class="member-email" />
-      <select class="member-role">
-        <option value="member">Membre</option>
-        <option value="admin">Admin</option>
-      </select>
-    `;
-
-    membersContainer.appendChild(div);
-  };
 
   /* ===============================
      📘 AJOUT CAMPAGNE
@@ -908,52 +911,68 @@ function openCreateGroupModal() {
   modal.querySelector("#addCampaignBtn").onclick = () => {
     const div = document.createElement("div");
     div.className = "group-campaign-row";
-/*
     div.innerHTML = `
-      <input placeholder="Nom de la campagne" class="campaign-name" />
-
+    <div class="campaign-card">
+  
+      <label>Nom de la campagne</label>
+      <input placeholder="Ex: Wird du matin" class="campaign-name" />
+  
+      <label>Type</label>
       <select class="campaign-type">
-        <option value="coran">Coran</option>
-        <option value="zikr">Zikr</option>
+        <option value="coran">📘 Coran</option>
+        <option value="zikr">🧿 Zikr</option>
       </select>
-
-      <input type="date" class="campaign-start" />
-      <input type="date" class="campaign-end" />
-
-      <label>
+  
+      <div class="campaign-zikr hidden">
+        <h5>Formules</h5>
+  
+        <div class="formula-list">
+          <div class="formula-row">
+            <input placeholder="Nom formule" class="zf-name">
+            <input type="number" placeholder="Objectif" class="zf-target">
+          </div>
+        </div>
+  
+        <button class="btn small add-formula">+ Ajouter une formule</button>
+      </div>
+  
+      <label>Date début</label>
+      <input type="date" class="campaign-start">
+  
+      <label>Date fin</label>
+      <input type="date" class="campaign-end">
+  
+      <label class="visibility-toggle">
         <input type="checkbox" class="campaign-public">
-        Publique
+        Campagne publique
       </label>
-    `;
-    */
-
-    div.innerHTML = `
-  <div class="campaign-card">
-
-    <label>Nom de la campagne</label>
-    <input placeholder="Ex: Lecture Ramadan" class="campaign-name" />
-
-    <label>Type</label>
-    <select class="campaign-type">
-      <option value="coran">📘 Coran</option>
-      <option value="zikr">🧿 Zikr</option>
-    </select>
-
-    <label>Date de début</label>
-    <input type="date" class="campaign-start" />
-
-    <label>Date de fin</label>
-    <input type="date" class="campaign-end" />
-
-    <label class="visibility-toggle">
-      <input type="checkbox" class="campaign-public">
-      Campagne publique
-    </label>
-
-  </div>
-`;
+  
+    </div>
+  `;
+  
 
     campaignsContainer.appendChild(div);
+    const typeSelect = div.querySelector(".campaign-type");
+const zikrBlock = div.querySelector(".campaign-zikr");
+const addFormulaBtn = div.querySelector(".add-formula");
+const formulaList = div.querySelector(".formula-list");
+
+// afficher bloc zikr
+typeSelect.addEventListener("change", () => {
+  zikrBlock.classList.toggle("hidden", typeSelect.value !== "zikr");
+});
+
+// ajouter formule
+addFormulaBtn.addEventListener("click", () => {
+  const row = document.createElement("div");
+  row.className = "formula-row";
+  row.innerHTML = `
+    <input placeholder="Nom formule" class="zf-name">
+    <input type="number" placeholder="Objectif" class="zf-target">
+  `;
+  formulaList.appendChild(row);
+});
+
   };
 
   modal.querySelector("#cancelGroup").onclick = () => closeModal(modal);
@@ -971,47 +990,6 @@ function openCreateGroupModal() {
 
     if (!name) {
       showModalFeedback("Nom requis", "error");
-      return;
-    }
-
-    /* ---- MEMBRES ---- */
-
-    const memberRows = [...modal.querySelectorAll(".group-member-row")];
-
-    if (memberRows.length === 0) {
-      showModalFeedback("Ajoutez au moins 1 membre", "error");
-      return;
-    }
-
-    const members = [];
-    let adminCount = 1; // créateur admin
-
-    for (const row of memberRows) {
-      const email = row.querySelector(".member-email").value.trim().toLowerCase();
-      const role = row.querySelector(".member-role").value;
-
-      if (!email) continue;
-
-      const snap = await getDocs(
-        query(collection(db, "users"), where("email", "==", email))
-      );
-
-      if (snap.empty) continue;
-
-      const uid = snap.docs[0].id;
-
-      if (role === "admin") adminCount++;
-
-      members.push({ uid, role });
-    }
-
-    if (members.length === 0) {
-      showModalFeedback("Aucun membre valide trouvé", "error");
-      return;
-    }
-
-    if (adminCount > 3) {
-      showModalFeedback("Maximum 3 administrateurs", "error");
       return;
     }
 
@@ -1035,13 +1013,33 @@ function openCreateGroupModal() {
 
       if (!cname || !start || !end) continue;
 
+      let formules = [];
+
+      if (type === "zikr") {
+        row.querySelectorAll(".formula-row").forEach(f => {
+          const fname = f.querySelector(".zf-name").value.trim();
+          const target = Number(f.querySelector(".zf-target").value);
+      
+          if (fname && target > 0) {
+            formules.push({ name: fname, objectif: target });
+          }
+        });
+      
+        if (!formules.length) {
+          showModalFeedback("Ajoutez au moins une formule Zikr", "error");
+          return;
+        }
+      }
+      
       campaigns.push({
         name: cname,
         typeCampagne: type,
         startDate: start,
         endDate: end,
-        isPublic
+        isPublic,
+        formules
       });
+      
     }
 
     if (campaigns.length === 0) {
@@ -1049,15 +1047,15 @@ function openCreateGroupModal() {
       return;
     }
      const names = campaigns.map(c => c.name.toLowerCase());
-const hasDuplicate = names.length !== new Set(names).size;
+     const hasDuplicate = names.length !== new Set(names).size;
 
-if (hasDuplicate) {
-  showModalFeedback(
-    "⚠ Deux campagnes ont le même nom. Vérifiez si c’est volontaire.",
-    "info",
-    4000
-  );
-}
+    if (hasDuplicate) {
+      showModalFeedback(
+        "⚠ Deux campagnes ont le même nom. Vérifiez si c’est volontaire.",
+        "info",
+        4000
+      );
+    }
 
 
     /* ---- CREATE GROUP ---- */
@@ -1066,17 +1064,12 @@ if (hasDuplicate) {
       name,
       description: desc,
       createdBy: user.uid,
-      admins: [
-        user.uid,
-        ...members.filter(m => m.role === "admin").map(m => m.uid)
-      ],
-      members: [
-        user.uid,
-        ...members.map(m => m.uid)
-      ],
+      admins: [user.uid],
+      members: [user.uid],
       inviteCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
       createdAt: serverTimestamp()
     });
+    
 
     /* ---- CREATE CAMPAIGNS ---- */
 
@@ -1088,38 +1081,33 @@ if (hasDuplicate) {
     }
 
     closeModal(modal);
-    showModalFeedback("🎉 Groupe créé avec campagnes et membres", "success");
+
+    await loadGroupsContext();
     await loadSessions();
+    
+    // aller au dashboard
+    showPage("dashboard");
+    
+    // activer onglet groupes
+    btnGroupes.click();
+    
+    // ouvrir automatiquement le groupe créé
+    setTimeout(() => {
+      const groupBlock = [...document.querySelectorAll(".group-block")]
+        .find(el => el.textContent.includes(name));
+    
+      if (groupBlock) {
+        groupBlock.querySelector(".group-title")?.click();
+      }
+    }, 200);
+    
+    showModalFeedback("🎉 Groupe créé avec succès", "success");
+    
+
   };
 }
 
-async function createGroup(modal) {
-  const name = modal.querySelector("#groupNameInput").value.trim();
-  const description = modal.querySelector("#groupDescInput").value.trim();
-  const user = auth.currentUser;
 
-  if (!user) return;
-
-  if (!name) {
-    showModalFeedback("Donnez un nom au groupe", "error");
-    return;
-  }
-
-  await addDoc(collection(db, "groups"), {
-    name,
-    description,
-    createdBy: user.uid,
-    admins: [user.uid],
-    members: [user.uid],
-    createdAt: serverTimestamp()
-  });
-
-  closeModal(modal);
-  showModalFeedback("Groupe créé avec succès 🎉", "success");
-
-  // recharge la vue groupes
-  loadMyGroups();
-}
 
 async function openDiscussionFromMenu() {
   const canAccess = await userCanAccessDiscussion(currentSession);
@@ -1298,11 +1286,11 @@ function showPage(id) {
   document.querySelectorAll('.page').forEach(s => s.hidden = true);
   document.getElementById(id).hidden = false;
 }
-
+/*
 function parseCSVemails(text) {
   if (!text) return [];
   return text.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-}
+}*/
 
 /* ---------- Auth handlers (email+google) ---------- */
 
@@ -1449,7 +1437,6 @@ async function createSession({
   endDate = null,
   closeDate = null,       // 🆕 date de clôture effective
   isPublic = true,
-  invitedEmails = [],
   inviteCode = null,
   formules = [],          // 🆕 uniquement pour zikr
   groupId = null   // 👈 AJOUT
@@ -1468,7 +1455,6 @@ async function createSession({
     closeDate: closeDate || null,
     isPublic: !!isPublic,
     groupId,
-    invitedEmails: invitedEmails || [],
     invitedUsers: [],
     inviteCode: inviteCode || null,
     createdBy: user.uid,
@@ -1771,45 +1757,6 @@ btnGroupes.onclick = () => {
 };
 
 
-function renderGroups(groups) {
-  const container = document.getElementById("sessions");
-  container.innerHTML = "";
-
-  if (!groups.length) {
-    container.innerHTML = `<div class="empty-state">Aucun groupe</div>`;
-    return;
-  }
-
-  groups.forEach(group => {
-    const row = document.createElement("div");
-    row.className = "session-row card group-row";
-
-    row.innerHTML = `
-      <div class="session-content">
-        <div class="session-meta">
-          ${group.description || "Groupe de campagnes"}
-        </div>
-
-        <button class="btn btn-small btn-success add-campaign-btn">
-          + Nouvelle campagne
-        </button>
-      </div>
-    `;
-
-    // ouvrir le groupe
-    row.querySelector(".session-title").onclick = () => {
-      openGroup(group);
-    };
-
-    // ➕ ajouter campagne
-    row.querySelector(".add-campaign-btn").onclick = (e) => {
-      e.stopPropagation();
-      openCreateSessionModal({ groupId: group.id });
-    };
-
-    container.appendChild(row);
-  });
-}
 
 
 function renderSingleSessionRow(session) {
@@ -2180,7 +2127,8 @@ function openAddGroupMemberModal(group) {
     <div class="modal-card card">
       <h3>Ajouter un membre</h3>
 
-     <input id="memberEmail" placeholder="Email du membre" />
+     <input id="memberPhone" placeholder="+33 6 12 34 56 78" />
+
 
       <label style="margin-top:8px;display:block">
         Rôle :
@@ -2203,71 +2151,46 @@ function openAddGroupMemberModal(group) {
   modal.querySelector("#addMemberCancel").onclick =
     () => closeModal(modal);
 
-    /*
-  modal.querySelector("#addMemberOk").onclick = async () => {
-    const email = modal.querySelector("#memberEmail").value.trim().toLowerCase();
-
-    const q = query(
-      collection(db, "users"),
-      where("email", "==", email)
-    );
-
-    const snap = await getDocs(q);
-
-    if (snap.empty) {
-      showModalFeedback("Utilisateur introuvable", "error");
-      return;
-    }
-
-    const userDoc = snap.docs[0];
-
-    await updateDoc(doc(db, "groups", group.id), {
-      members: arrayUnion(userDoc.id)
-    });
-
-    closeModal(modal);
-    showModalFeedback("Membre ajouté ✅", "success");
-  };
-  */
- modal.querySelector("#addMemberOk").onclick = async () => {
-  const email = modal.querySelector("#memberEmail").value.trim().toLowerCase();
-  const role = modal.querySelector("#memberRole").value;
-
-  if (!email) return;
-
-  const userSnap = await getDocs(
-    query(collection(db, "users"), where("email", "==", email))
-  );
-
-  if (userSnap.empty) {
-    showModalFeedback("Utilisateur introuvable", "error");
-    return;
-  }
-
-  const userDoc = userSnap.docs[0];
-  const uid = userDoc.id;
-
-  // 🔒 limite admins
-  if (role === "admin" && group.admins.length >= 3) {
-    showModalFeedback("❌ Maximum 3 administrateurs par groupe", "error");
-    return;
-  }
-
-  const updates = {
-    members: arrayUnion(uid)
-  };
-
-  if (role === "admin") {
-    updates.admins = arrayUnion(uid);
-  }
-
-  await updateDoc(doc(db, "groups", group.id), updates);
-
-  closeModal(modal);
-  showModalFeedback("Membre ajouté ✅", "success");
-};
-
+    modal.querySelector("#addMemberOk").onclick = async () => {
+      const rawPhone = modal.querySelector("#memberPhone").value.trim();
+      const role = modal.querySelector("#memberRole").value;
+    
+      if (!rawPhone) {
+        showModalFeedback("Numéro requis", "error");
+        return;
+      }
+    
+      const phone = normalizePhone(rawPhone);
+      const uid = await getUidFromPhone(phone);
+    
+      if (!uid) {
+        showModalFeedback("Utilisateur introuvable", "error");
+        return;
+      }
+    
+      // 🔒 limite admins
+      if (role === "admin" && group.admins.length >= 3) {
+        showModalFeedback("❌ Maximum 3 administrateurs par groupe", "error");
+        return;
+      }
+    
+      const updates = {
+        members: arrayUnion(uid)
+      };
+    
+      if (role === "admin") {
+        updates.admins = arrayUnion(uid);
+      }
+    
+      await updateDoc(doc(db, "groups", group.id), updates);
+    
+      closeModal(modal);
+      showModalFeedback("Membre ajouté ✅", "success");
+    };
+    
 }
+
+
 
 
 function renderMessagesIntoList(list, snap) {
@@ -2993,11 +2916,11 @@ function openCreateSessionModal(session = null){
         </div>
       </div>
   
-      <!-- Emails invités -->
+      <!-- Emails invités 
       <div id="invitedRow" style="margin-top:8px">
         <label><input id="ns_invited" placeholder="Invités: mame@ex.com, astou@ex.com" />
         </label>
-      </div>
+      </div> -->
   
       <!-- Générer un code -->
       <div id="genCodeRow" style="margin-top:8px">
@@ -3040,18 +2963,18 @@ if (groupSelect && forcedGroupId) {
       modal.querySelector('#ns_end').value = session.endDate || '';
       modal.querySelector('#ns_public').checked = !!session.isPublic;
       modal.querySelector('#ns_type').disabled = true;
-    
+    /*
       if (Array.isArray(session.invitedEmails)) {
         modal.querySelector('#ns_invited').value =
           session.invitedEmails.join(', ');
-      }
+      }*/
     }
     
   // ----- Références DOM (TOUJOURS AVANT utilisation) -----
   const startDate = modal.querySelector("#ns_start");
   const endDate = modal.querySelector("#ns_end");
   const publicCheckbox = modal.querySelector("#ns_public");
-  const invitedInput = modal.querySelector("#ns_invited");
+  //const invitedInput = modal.querySelector("#ns_invited");
 
   const typeSelect = modal.querySelector("#ns_type");
   const zikrBlock = modal.querySelector("#zikrFormulasCreate");
@@ -3059,17 +2982,17 @@ if (groupSelect && forcedGroupId) {
 
 
   // État initial : privé
-  invitedInput.disabled = false;
+  //invitedInput.disabled = false;
 
   publicCheckbox.addEventListener("change", () => {
     const isPublic = publicCheckbox.checked;
 
     // Si public → pas d’invités manuels
-    invitedInput.disabled = isPublic;
+   // invitedInput.disabled = isPublic;
     // Nettoyage si on repasse en public
-    if (isPublic) {
+   /* if (isPublic) {
       invitedInput.value = "";
-    }
+    }*/
   });
 
   addFormulaBtn.addEventListener("click", () => {
@@ -3184,7 +3107,7 @@ if (groupSelect && forcedGroupId) {
             startDate: start,
             endDate: end,
             isPublic,
-            invitedEmails: parseCSVemails(invitedInput.value),
+            //invitedEmails: parseCSVemails(invitedInput.value),
             updatedAt: serverTimestamp()
           }
         );
@@ -3197,7 +3120,7 @@ if (groupSelect && forcedGroupId) {
           startDate: start || null,
           endDate: end || null,
           isPublic,
-          invitedEmails: parseCSVemails(invitedInput.value),
+          //invitedEmails: parseCSVemails(invitedInput.value),
           inviteCode,
           formules,
           groupId 
@@ -3922,8 +3845,8 @@ function openInviteCodeModal() {
 
    // déjà invité ?
 if (
-  sessionData.invitedUsers?.includes(user.uid) ||
-  sessionData.invitedEmails?.includes(user.email)
+  sessionData.invitedUsers?.includes(user.uid) //||
+  //sessionData.invitedEmails?.includes(user.email)
 ) {
   showModalFeedback("Vous êtes déjà invité.");
   return;
