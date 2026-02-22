@@ -33,8 +33,8 @@ const allTabs = [
   btnFilterAll,
   btnFilterCoran,
   btnFilterZikr,
- // btnFilterMine,
- // btnHistorique,
+  // btnFilterMine,
+  // btnHistorique,
   btnGroupes
 ];
 
@@ -102,22 +102,22 @@ const UTILITAIRE_DATA = {
       description: "Invocation après lecture du Coran.",
       content: "assets/pdf/doua-fin-coran.pdf"
     }
-    , 
+    ,
     {
       title: "Seydil Hadji Omar TALL (RTA)",
       description: "Doua de fin de lecture.",
       content: "Bientôt ICI"
-    }, 
+    },
     {
       title: "Seydil Hadji Malick SY (RTA)",
       description: "Doua de fin de lecture.",
       content: "Bientôt ICI"
-    }, 
+    },
     {
       title: "Seydil Hadji Ibrahima NIASS (RTA)",
       description: "Doua de fin de lecture.",
       content: "Bientôt ICI"
-    }, 
+    },
     {
       title: "Serigne Touba(RTA)",
       description: "Doua de fin de lecture.",
@@ -170,7 +170,7 @@ const PUBLICITE_DATA = {
       image: "/assets/pub/projetZawiyaParis.jpg"
     },
     {
-      title: "ESPACE POUR MUTUALITÉ ET LA DIVERSITÉ",                                                                                                            
+      title: "ESPACE POUR MUTUALITÉ ET LA DIVERSITÉ",
       description: "Soutenez la ville de Tours pour son projet d'acquisition d'espace fraternel",
       link: "https://www.helloasso.com/associations/association-pour-la-mutualite-et-la-diversite-de-tours/collectes/projet-zawiya-a-tours",
       cta: "Faire un don",
@@ -210,7 +210,7 @@ const PUBLICITE_DATA = {
 
 const FORBIDDEN_WORDS = [
   // insultes générales
-  "merde", "putain", "putin" , "pute" , "put" ,"con", "connard", "salope", "enculé",
+  "merde", "putain", "putin", "pute", "put", "con", "connard", "salope", "enculé",
 
   // haine / discriminations
   "juif", "sale juif", "antisémite",
@@ -232,7 +232,11 @@ const FORBIDDEN_WORDS = [
 const el = {
   emailInput: document.getElementById('emailInput'),
   passwordInput: document.getElementById('passwordInput'),
+
   pseudoInput: document.getElementById('pseudoInput'),
+  signupEmailInput: document.getElementById('signupEmailInput'),
+  signupPasswordInput: document.getElementById('signupPasswordInput'),
+
   emailLoginBtn: document.getElementById('emailLoginBtn'),
   emailSignupBtn: document.getElementById('emailSignupBtn'),
   //googleLogin: document.getElementById('googleLogin'),
@@ -283,17 +287,17 @@ const sessionView = document.getElementById('sessionView');
 
   const menuDiscussion = document.getElementById("menuDiscussion");
 
-menuDiscussion.onclick = async (e) => {
-  e.stopPropagation();
+  menuDiscussion.onclick = async (e) => {
+    e.stopPropagation();
 
-  // fermer le menu
-  document.getElementById("sessionMenu").classList.add("hidden");
-  document
-    .getElementById("sessionMenuBtn")
-    .setAttribute("aria-expanded", "false");
+    // fermer le menu
+    document.getElementById("sessionMenu").classList.add("hidden");
+    document
+      .getElementById("sessionMenuBtn")
+      .setAttribute("aria-expanded", "false");
 
-  await openDiscussionFromMenu();
-};
+    await openDiscussionFromMenu();
+  };
 
 
   onAuthStateChanged(auth, async (user) => {
@@ -303,7 +307,7 @@ menuDiscussion.onclick = async (e) => {
       hideBottomBar(); // 🔥 important
       return;
     }
-  
+
     // 🔒 Email/password non vérifié
     if (
       user.providerData.some(p => p.providerId === 'password') &&
@@ -314,7 +318,7 @@ menuDiscussion.onclick = async (e) => {
       hideBottomBar();
       return;
     }
-  
+
     const userRef = doc(db, 'users', user.uid);
     const snap = await getDoc(userRef);
 
@@ -327,22 +331,22 @@ menuDiscussion.onclick = async (e) => {
       return;
     }
 
-  
+
     /* =====================================================
        ✅ À PARTIR D’ICI → UTILISATEUR VRAIMENT AUTORISÉ
        ===================================================== */
-  
+
     showPage('dashboard');
     showBottomBar();
-  
+
     let pseudo = user.displayName;
-  
+
     // 🟢 Google → pseudo auto
     if (!pseudo) {
       pseudo = generatePseudo();
       await updateProfile(user, { displayName: pseudo });
     }
-  
+
     const userData = {
       uid: user.uid,
       pseudo,
@@ -350,17 +354,17 @@ menuDiscussion.onclick = async (e) => {
       photoURL: user.photoURL || 'default.jpg',
       lastLogin: serverTimestamp()
     };
-  
+
     if (!snap.exists()) {
       userData.createdAt = serverTimestamp();
       await setDoc(userRef, userData);
     } else {
       await setDoc(userRef, userData, { merge: true });
     }
-  
+
     document.querySelector('#menuUserAvatar img').src =
       user.photoURL || 'default.jpg';
-  
+
     await loadMyGroupsMap();
     await loadGroupsContext();
     await loadSessions();
@@ -370,9 +374,9 @@ menuDiscussion.onclick = async (e) => {
     e.preventDefault();
     loadProfile();
     openProfileCodeModal();
-  
+
   });
-  
+
 
 
 
@@ -380,43 +384,43 @@ menuDiscussion.onclick = async (e) => {
 
   el.newSessionBtn?.addEventListener('click', openCreateMainModal);
 
+
+
   function openCreateMainModal() {
-  const modal = openModal(`
-    <div class="modal-card card" style="max-width:420px">
-      <h3>Créer</h3>
 
-      <div class="create-options">
+    const modal = openModal(modalLayout({
+      title: "Créer",
+  
+      body: `
+        <div class="create-options">
+  
+          <button id="createCampaignBtn" class="btn btn-primary full">
+            📘 Une nouvelle campagne
+          </button>
+  
+          <button id="createGroupBtnModal" class="btn btn-success full">
+            👥 Un nouveau groupe
+          </button>
+  
+        </div>
+      `,
+  
+      footer: `
+        <button id="closeCreateMain" class="btn close-modal-btn">Annuler</button>
+      `
+    }));
 
-        <button id="createCampaignBtn" class="btn btn-primary full">
-          📘 Démarrer une nouvelle campagne
-        </button>
-
-        <button id="createGroupBtnModal" class="btn btn-success full">
-          👥 Créer un nouveau groupe
-        </button>
-
-      </div>
-
-      <hr style="margin:16px 0">
-
-      <button id="closeCreateMain" class="btn">Annuler</button>
-    </div>
-  `);
-
-  modal.querySelector("#closeCreateMain").onclick = () =>
-    closeModal(modal);
-
-  modal.querySelector("#createCampaignBtn").onclick = () => {
-    closeModal(modal);
-    openCreateSessionModal();
-  };
-
-  modal.querySelector("#createGroupBtnModal").onclick = () => {
-    closeModal(modal);
-    openCreateGroupModal();
-  };
-}
-
+  
+    modal.querySelector("#createCampaignBtn").onclick = () => {
+      closeModal(modal);
+      openCreateSessionModal();
+    };
+  
+    modal.querySelector("#createGroupBtnModal").onclick = () => {
+      closeModal(modal);
+      openCreateGroupModal();
+    };
+  }
   const menuBtn = document.getElementById('sessionMenuBtn');
   const menu = document.getElementById('sessionMenu');
 
@@ -453,76 +457,97 @@ menuDiscussion.onclick = async (e) => {
         await deleteDoc(
           doc(db, SESSIONS_COLLECTION, currentSessionId)
         );
-  
+
         showModalFeedback("Campagne supprimée", "success");
-  
+
         sessionView.hidden = true;
         await loadSessions();
       }
     });
   };
-  
-const closeSessionBtn = document.getElementById("closeSessionBtn");
 
-closeSessionBtn.onclick = async () => {
-  if (!requireAdmin(currentSession)) return;
+  const closeSessionBtn = document.getElementById("closeSessionBtn");
 
-  // 🔒 fermer le menu
-  document.getElementById("sessionMenu").classList.add("hidden");
-  document
-    .getElementById("sessionMenuBtn")
-    .setAttribute("aria-expanded", "false");
+  closeSessionBtn.onclick = async () => {
+    if (!requireAdmin(currentSession)) return;
 
-  // 🛑 DÉJÀ CLÔTURÉE
-  if (currentSession.status === "closed") {
-    showModalFeedback(
-      "Cette campagne est déjà clôturée.",
-      "info"
-    );
-    return;
-  }
+    // 🔒 fermer le menu
+    document.getElementById("sessionMenu").classList.add("hidden");
+    document
+      .getElementById("sessionMenuBtn")
+      .setAttribute("aria-expanded", "false");
 
-  // 🧿 ZIKR → toutes les formules terminées ?
-  if (
-    currentSession.typeCampagne === "zikr" &&
-    !(await areAllZikrFormulasFinished(currentSessionId))
-  ) {
-    showModalFeedback(
-      "Impossible de clôturer : toutes les formules de Zikr ne sont pas encore terminées",
-      "info"
-    );
-    return;
-  }
-
-  // 📖 CORAN → tous les juz terminés ?
-  if (currentSession.typeCampagne === "coran") {
-    const juzSnap = await getDocs(
-      collection(db, SESSIONS_COLLECTION, currentSessionId, "juz")
-    );
-
-    const allFinished = juzSnap.docs.every(
-      d => d.data()?.status === "finished"
-    );
-
-    if (!allFinished) {
+    // 🛑 DÉJÀ CLÔTURÉE
+    if (currentSession.status === "closed") {
       showModalFeedback(
-        "La campagne n’est pas encore totalement terminée",
+        "Cette campagne est déjà clôturée.",
         "info"
       );
       return;
     }
-  }
 
-  confirmCloseSession();
-};
+    // 🧿 ZIKR → toutes les formules terminées ?
+    if (
+      currentSession.typeCampagne === "zikr" &&
+      !(await areAllZikrFormulasFinished(currentSessionId))
+    ) {
+      showModalFeedback(
+        "Impossible de clôturer : toutes les formules de Zikr ne sont pas encore terminées",
+        "info"
+      );
+      return;
+    }
+
+    // 📖 CORAN → tous les juz terminés ?
+    if (currentSession.typeCampagne === "coran") {
+      const juzSnap = await getDocs(
+        collection(db, SESSIONS_COLLECTION, currentSessionId, "juz")
+      );
+
+      const allFinished = juzSnap.docs.every(
+        d => d.data()?.status === "finished"
+      );
+
+      if (!allFinished) {
+        showModalFeedback(
+          "La campagne n’est pas encore totalement terminée",
+          "info"
+        );
+        return;
+      }
+    }
+
+    confirmCloseSession();
+  };
 
 
 
 })();
 
+function modalLayout({ title, body, footer = "" }) {
+  return `
+    <div class="modal-header">
+      <span>${title}</span>
+      <button class="close-modal-btn">✕</button>
+    </div>
+
+    <div class="modal-body">
+      ${body}
+    </div>
+
+    ${footer ? `<div class="modal-footer">${footer}</div>` : ""}
+  `;
+}
+
+document.addEventListener("click", e => {
+  if (e.target.classList.contains("close-modal-btn")) {
+    closeModal(e.target.closest(".modal"));
+  }
+});
+
 function openDiscussionModal(session) {
   const modal = openModal(`
-    <div class="modal-card card discussion-modal">
+    <div class="discussion-modal">
       <button class="close-modal-btn" id="closeDiscussionModal">✕</button>
 
       <h3 class="discussion-title">
@@ -555,67 +580,69 @@ function openDiscussionModal(session) {
 
 
 
-// 🔥 ON RÉUTILISE LE SYSTÈME EXISTANT
-requestAnimationFrame(() => {
-  loadMessages(session.id, "modalMessagesList");
-});
+  // 🔥 ON RÉUTILISE LE SYSTÈME EXISTANT
+  requestAnimationFrame(() => {
+    loadMessages(session.id, "modalMessagesList");
+  });
 
 
   document.getElementById("modalSendMessageBtn").onclick =
-  document.getElementById("modalMessageInput").onkeydown = async (e) => {
-    if (e.type === "keydown" && e.key !== "Enter") return;
+    document.getElementById("modalMessageInput").onkeydown = async (e) => {
+      if (e.type === "keydown" && e.key !== "Enter") return;
 
-    const input = document.getElementById("modalMessageInput");
-    const text = input.value.trim();
-    if (!text) return;
+      const input = document.getElementById("modalMessageInput");
+      const text = input.value.trim();
+      if (!text) return;
 
-    await addDoc(
-      collection(db, SESSIONS_COLLECTION, session.id, "messages"),
-      {
-        text,
-        authorId: auth.currentUser.uid,
-        authorPseudo: auth.currentUser.displayName,
-        photoURL: auth.currentUser.photoURL || "default.jpg",
-        createdAt: serverTimestamp()
-      }
-    );
+      await addDoc(
+        collection(db, SESSIONS_COLLECTION, session.id, "messages"),
+        {
+          text,
+          authorId: auth.currentUser.uid,
+          authorPseudo: auth.currentUser.displayName,
+          photoURL: auth.currentUser.photoURL || "default.jpg",
+          createdAt: serverTimestamp()
+        }
+      );
 
-    input.value = "";
-  };
+      input.value = "";
+    };
 
   document.getElementById("closeDiscussionModal").onclick = () => {
-  if (unsubscribeMessages) {
-    unsubscribeMessages();
-    unsubscribeMessages = null;
-  }
+    if (unsubscribeMessages) {
+      unsubscribeMessages();
+      unsubscribeMessages = null;
+    }
 
 
 
-  closeModal(modal);
-};
+    closeModal(modal);
+  };
 
 }
 
+
 function openJoinGroupModal() {
-  const modal = openModal(`
-    <div class="modal-card card">
-      <h3>Rejoindre un groupe</h3>
 
+  const modal = openModal(modalLayout({
+    title: "Rejoindre un groupe",
+
+    body: `
       <input id="groupInviteCode" placeholder="Code du groupe" />
+    `,
 
-      <hr>
-
-      <div style="display:flex;gap:8px">
-        <button id="joinGroupOk" class="btn btn-success">Rejoindre</button>
-        <button id="joinGroupCancel" class="btn">Annuler</button>
-      </div>
-    </div>
-  `);
-
-  modal.querySelector("#joinGroupCancel").onclick =
-    () => closeModal(modal);
+    footer: `
+      <button id="joinGroupOk" class="btn btn-success">
+        Rejoindre
+      </button>
+      <button id="joinGroupCancel" class="btn close-modal-btn">
+        Annuler
+      </button>
+    `
+  }));
 
   modal.querySelector("#joinGroupOk").onclick = async () => {
+
     const code = modal.querySelector("#groupInviteCode").value.trim();
     const user = auth.currentUser;
 
@@ -646,203 +673,44 @@ function openJoinGroupModal() {
   };
 }
 
+function setupCampaignFormLogic(wrapper, prefix){
 
-/*
-function openCreateGroupModal() {
-  const modal = openModal(`
-    <div class="modal-card card">
-      <h3>Nouveau groupe</h3>
+  const type = wrapper.querySelector(`#${prefix}type`);
+  const zikrBlock = wrapper.querySelector(`#${prefix}zikrBlock`);
 
-      <input id="groupName" placeholder="Nom du groupe" />
-      <textarea id="groupDesc" placeholder="Description (optionnelle)"></textarea>
+  type.addEventListener("change",()=>{
+    zikrBlock.style.display = type.value === "zikr" ? "block" : "none";
+  });
 
-      <hr>
+  wrapper.querySelector(`.${prefix}cancelCampaign`).onclick = ()=>{
+    wrapper.remove();
+  };
 
-      <div style="display:flex;gap:8px">
-        <button id="createGroupOk" class="btn btn-success">Créer</button>
-        <button id="createGroupCancel" class="btn">Annuler</button>
-      </div>
-    </div>
-  `);
+  wrapper.querySelector(`.${prefix}saveCampaign`).onclick = ()=>{
 
-
-  document.getElementById("createGroupCancel").onclick =
-    () => closeModal(modal);
-
-  document.getElementById("createGroupOk").onclick = async () => {
-    const user = auth.currentUser;
-    const name = document.getElementById("groupName").value.trim();
-    const desc = document.getElementById("groupDesc").value.trim();
-
-    if (!name) {
-      showModalFeedback("Nom requis", "error");
+    const name = wrapper.querySelector(`#${prefix}name`).value.trim();
+    if(!name){
+      showModalFeedback("Nom de campagne requis");
       return;
     }
 
-    await addDoc(collection(db, "groups"), {
-      name,
-      description: desc,
-      createdBy: user.uid,
-      admins: [user.uid],
-      members: [user.uid],
-       inviteCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
-      createdAt: serverTimestamp()
-    });
+    const row = document.createElement("div");
+    row.className="campaign-preview";
+    row.textContent = "📘 " + name;
 
-    closeModal(modal);
-    showModalFeedback("Groupe créé ✅", "success");
-    loadMyGroups();
+    wrapper.replaceWith(row);
   };
 }
-*/
-/*
-function openCreateGroupModal() {
-  const modal = openModal(`
-    <div class="modal-card card" style="max-width:520px">
-      <h3>Créer un nouveau groupe</h3>
-
-      <input id="groupName" placeholder="Nom du groupe" />
-      <textarea id="groupDesc" placeholder="Description (optionnelle)"></textarea>
-
-      <hr>
-
-      <h4>👥 Membres</h4>
-      <div id="membersContainer"></div>
-      <button id="addMemberField" class="btn small">
-        + Ajouter un membre
-      </button>
-
-      <hr>
-
-      <h4>📘 Campagnes</h4>
-      <div id="campaignsContainer"></div>
-      <button id="addCampaignField" class="btn small">
-        + Ajouter une campagne
-      </button>
-
-      <hr style="margin:16px 0">
-
-      <div style="display:flex;gap:8px">
-        <button id="createGroupOk" class="btn btn-success">
-          Créer le groupe
-        </button>
-        <button id="createGroupCancel" class="btn">
-          Annuler
-        </button>
-      </div>
-    </div>
-  `);
-
-  const membersContainer = modal.querySelector("#membersContainer");
-  const campaignsContainer = modal.querySelector("#campaignsContainer");
-
-  // ---- Ajouter champ membre
-  modal.querySelector("#addMemberField").onclick = () => {
-    const div = document.createElement("div");
-    div.className = "group-field";
-    div.innerHTML = `
-      <input type="email" placeholder="Email du membre" class="member-email"/>
-    `;
-    membersContainer.appendChild(div);
-  };
-
-  // ---- Ajouter champ campagne
-  modal.querySelector("#addCampaignField").onclick = () => {
-    const div = document.createElement("div");
-    div.className = "group-field";
-    div.innerHTML = `
-      <input placeholder="Nom de la campagne" class="campaign-name"/>
-    `;
-    campaignsContainer.appendChild(div);
-  };
-
-  // ---- Annuler
-  modal.querySelector("#createGroupCancel").onclick = () =>
-    closeModal(modal);
-
-  // ---- Création complète
-  modal.querySelector("#createGroupOk").onclick = async () => {
-    const user = auth.currentUser;
-    if (!user) return;
-
-    const name = modal.querySelector("#groupName").value.trim();
-    const desc = modal.querySelector("#groupDesc").value.trim();
-
-    if (!name) {
-      showModalFeedback("Nom requis", "error");
-      return;
-    }
-
-    const memberEmails = [...modal.querySelectorAll(".member-email")]
-      .map(i => i.value.trim().toLowerCase())
-      .filter(Boolean);
-
-    const campaignNames = [...modal.querySelectorAll(".campaign-name")]
-      .map(i => i.value.trim())
-      .filter(Boolean);
-
-    if (memberEmails.length === 0) {
-      showModalFeedback("Ajoutez au moins 1 membre", "error");
-      return;
-    }
-
-    if (campaignNames.length === 0) {
-      showModalFeedback("Ajoutez au moins 1 campagne", "error");
-      return;
-    }
-
-    // 🔍 Récupérer les UID des membres
-    const memberUIDs = [];
-
-    for (const email of memberEmails) {
-      const snap = await getDocs(
-        query(collection(db, "users"), where("email", "==", email))
-      );
-
-      if (!snap.empty) {
-        memberUIDs.push(snap.docs[0].id);
-      }
-    }
-
-    if (memberUIDs.length === 0) {
-      showModalFeedback("Aucun membre valide trouvé", "error");
-      return;
-    }
-
-    // 🔥 Création du groupe
-    const groupRef = await addDoc(collection(db, "groups"), {
-      name,
-      description: desc,
-      createdBy: user.uid,
-      admins: [user.uid],
-      members: [user.uid, ...memberUIDs],
-      inviteCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
-      createdAt: serverTimestamp()
-    });
-
-    // 🔥 Création automatique des campagnes liées au groupe
-    for (const campaignName of campaignNames) {
-      await createSession({
-        name: campaignName,
-        typeCampagne: "coran",
-        isPublic: false,
-        groupId: groupRef.id
-      });
-    }
-
-    closeModal(modal);
-    showModalFeedback("🎉 Groupe et campagnes créés avec succès", "success");
-
-    await loadSessions();
-  };
-}
-*/
 
 function openCreateGroupModal() {
-  const modal = openModal(`
-    <div class="modal-card card" style="max-width:650px">
-      <h3>Créer un nouveau groupe</h3>
 
+  let pendingCampaigns = [];
+
+
+  const modal = openModal(modalLayout({
+    title: "Créer un nouveau groupe",
+
+    body: `
       <input id="groupName" placeholder="Nom du groupe" />
       <textarea id="groupDesc" placeholder="Description (optionnelle)"></textarea>
 
@@ -861,19 +729,14 @@ function openCreateGroupModal() {
       <button id="addCampaignBtn" class="btn small">
         + Ajouter une campagne
       </button>
+    `,
 
-      <hr style="margin:16px 0">
+    footer: `
+      <button id="createGroupOk" class="btn btn-success">Créer le groupe</button>
+      <button id="cancelGroup" class="btn close-modal-btn">Annuler</button>
+    `
+  }));
 
-      <div style="display:flex;gap:8px">
-        <button id="createGroupOk" class="btn btn-success">
-          Créer le groupe
-        </button>
-        <button id="cancelGroup" class="btn">
-          Annuler
-        </button>
-      </div>
-    </div>
-  `);
 
   const membersContainer = modal.querySelector("#membersContainer");
   const campaignsContainer = modal.querySelector("#campaignsContainer");
@@ -901,56 +764,32 @@ function openCreateGroupModal() {
      📘 AJOUT CAMPAGNE
   =============================== */
 
-  modal.querySelector("#addCampaignBtn").onclick = () => {
-    const div = document.createElement("div");
-    div.className = "group-campaign-row";
-/*
-    div.innerHTML = `
-      <input placeholder="Nom de la campagne" class="campaign-name" />
+modal.querySelector("#addCampaignBtn").onclick = async () => {
 
-      <select class="campaign-type">
-        <option value="coran">Coran</option>
-        <option value="zikr">Zikr</option>
-      </select>
+  const data = await openCreateSessionModal({
+    returnData: true,
+    groupId: null // ou group.id si tu veux forcer
+  });
 
-      <input type="date" class="campaign-start" />
-      <input type="date" class="campaign-end" />
+  if (!data) return; // utilisateur a annulé
 
-      <label>
-        <input type="checkbox" class="campaign-public">
-        Publique
-      </label>
-    `;
-    */
+  // affichage résumé dans le groupe
+  const div = document.createElement("div");
+  div.className = "group-campaign-row";
 
-    div.innerHTML = `
-  <div class="campaign-card">
+  div.innerHTML = `
+    <div class="campaign-card">
+      <strong>${data.name}</strong>
+      <div>${data.typeCampagne === "coran" ? "📘 Coran" : "🧿 Zikr"}</div>
+      <div>${formatDateFR(data.startDate)} → ${formatDateFR(data.endDate)}</div>
+    </div>
+  `;
 
-    <label>Nom de la campagne</label>
-    <input placeholder="Ex: Lecture Ramadan" class="campaign-name" />
+  // on stocke les données pour la vraie création plus tard
+  div.dataset.campaign = JSON.stringify(data);
 
-    <label>Type</label>
-    <select class="campaign-type">
-      <option value="coran">📘 Coran</option>
-      <option value="zikr">🧿 Zikr</option>
-    </select>
-
-    <label>Date de début</label>
-    <input type="date" class="campaign-start" />
-
-    <label>Date de fin</label>
-    <input type="date" class="campaign-end" />
-
-    <label class="visibility-toggle">
-      <input type="checkbox" class="campaign-public">
-      Campagne publique
-    </label>
-
-  </div>
-`;
-
-    campaignsContainer.appendChild(div);
-  };
+  campaignsContainer.appendChild(div);
+};
 
   modal.querySelector("#cancelGroup").onclick = () => closeModal(modal);
 
@@ -1027,7 +866,7 @@ function openCreateGroupModal() {
       const type = row.querySelector(".campaign-type").value;
       const start = row.querySelector(".campaign-start").value;
       const end = row.querySelector(".campaign-end").value;
-      const isPublic = row.querySelector(".campaign-public").checked;
+     // const isPublic = row.querySelector(".campaign-public").checked;
 
       if (!cname || !start || !end) continue;
 
@@ -1035,8 +874,7 @@ function openCreateGroupModal() {
         name: cname,
         typeCampagne: type,
         startDate: start,
-        endDate: end,
-        isPublic
+        endDate: end
       });
     }
 
@@ -1044,16 +882,16 @@ function openCreateGroupModal() {
       showModalFeedback("Campagnes invalides", "error");
       return;
     }
-     const names = campaigns.map(c => c.name.toLowerCase());
-const hasDuplicate = names.length !== new Set(names).size;
+    const names = campaigns.map(c => c.name.toLowerCase());
+    const hasDuplicate = names.length !== new Set(names).size;
 
-if (hasDuplicate) {
-  showModalFeedback(
-    "⚠ Deux campagnes ont le même nom. Vérifiez si c’est volontaire.",
-    "info",
-    4000
-  );
-}
+    if (hasDuplicate) {
+      showModalFeedback(
+        "⚠ Deux campagnes ont le même nom. Vérifiez si c’est volontaire.",
+        "info",
+        4000
+      );
+    }
 
 
     /* ---- CREATE GROUP ---- */
@@ -1076,12 +914,13 @@ if (hasDuplicate) {
 
     /* ---- CREATE CAMPAIGNS ---- */
 
-    for (const camp of campaigns) {
-      await createSession({
-        ...camp,
-        groupId: groupRef.id
-      });
-    }
+
+      for (const camp of pendingCampaigns) {
+        await createSession({
+          ...camp,
+          groupId: groupRef.id
+        });
+      }
 
     closeModal(modal);
     showModalFeedback("🎉 Groupe créé avec campagnes et membres", "success");
@@ -1159,7 +998,7 @@ async function areAllZikrFormulasFinished(sessionId) {
 
 function openConsentModal(user, userRef) {
   const modal = openModal(`
-    <div class="modal-card card" style="max-width:520px">
+    <div>
       <h3>Protection de vos données personnelles</h3>
 
       <p>
@@ -1308,62 +1147,74 @@ function parseCSVemails(text) {
 
 // Inscription Email
 el.emailSignupBtn?.addEventListener('click', async () => {
-  const email = el.emailInput.value.trim();
-  const password = el.passwordInput.value.trim();
+  const email = el.signupEmailInput.value.trim();
+  const password = el.signupPasswordInput.value.trim();
   const pseudo = el.pseudoInput.value.trim();
   const consentCheckbox = document.getElementById('consentCheckbox');
+
+
 
   if (!email || !password || !pseudo) {
     return showModalFeedback('Remplissez tous les champs', 'error');
   }
 
+  if (password.length < 6) {
+    showModalFeedback("Mot de passe minimum 6 caractères", "error");
+    return;
+  }
+  try {
+    // 🔒 Vérification consentement AVANT création du compte
 
-    try {
-      // 🔒 Vérification consentement AVANT création du compte
-      
-      if (!consentCheckbox?.checked) {
-        showModalFeedback(
-          "Vous devez accepter la politique de confidentialité pour continuer",
-          "error"
-        );
-        return;
-      }
-    
-      // ✅ Création du compte
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-    
-      await updateProfile(cred.user, { displayName: pseudo });
-      await sendEmailVerification(cred.user);
-    
-      // ✅ SAUVEGARDE DU CONSENTEMENT (TRÈS IMPORTANT)
-      await setDoc(doc(db, 'users', cred.user.uid), {
-        uid: cred.user.uid,
-        pseudo,
-        email,
-        consentRGPD: true,
-        consentAt: serverTimestamp(),
-        createdAt: serverTimestamp()
-      });
-    
+    if (!consentCheckbox?.checked) {
       showModalFeedback(
-        'Compte créé. Vérifiez votre email avant connexion.',
-        'success'
+        "Vous devez accepter la politique de confidentialité pour continuer",
+        "error"
       );
-    
-    } catch (e) {
-      console.error(e.message);
-    
-      if (e.message === 'Firebase: Error (auth/email-already-in-use).') {
-        showModalFeedback('Cet email est déjà utilisé', 'error');
-      } else if (e.message === 'Firebase: Error (auth/invalid-email).') {
-        showModalFeedback('Email incorrect', 'error');
-      } else if (e.message === 'Firebase: Error (auth/weak-password).') {
-        showModalFeedback('Mot de passe trop faible', 'error');
-      } else {
-        showModalFeedback('Erreur lors de la création du compte', 'error');
-      }
+      return;
     }
-    
+
+    // ✅ Création du compte
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+
+    await updateProfile(cred.user, { displayName: pseudo });
+    await sendEmailVerification(cred.user);
+
+    // ✅ SAUVEGARDE DU CONSENTEMENT (TRÈS IMPORTANT)
+    await setDoc(doc(db, 'users', cred.user.uid), {
+      uid: cred.user.uid,
+      pseudo,
+      email,
+      consentRGPD: true,
+      consentAt: serverTimestamp(),
+      createdAt: serverTimestamp()
+    });
+
+    showModalFeedback(
+      'Compte créé. Vérifiez votre email avant connexion.',
+      'success'
+    );
+
+  } catch (e) {
+    console.error(e);
+
+    switch (e.code) {
+      case "auth/email-already-in-use":
+        showModalFeedback("Cet email est déjà utilisé", "error", 5000);
+        break;
+
+      case "auth/invalid-email":
+        showModalFeedback("Email incorrect", "error", 5000);
+        break;
+
+      case "auth/weak-password":
+        showModalFeedback("Mot de passe trop faible (6 caractères minimum)", "error", 5000);
+        break;
+
+      default:
+        showModalFeedback("Erreur lors de la création du compte", "error", 5000);
+    }
+  }
+
 });
 
 // Connexion Email
@@ -1371,13 +1222,14 @@ el.emailLoginBtn?.addEventListener('click', async () => {
   const email = el.emailInput.value.trim();
   const password = el.passwordInput.value.trim();
 
+
   if (!email || !password) {
     return showModalFeedback('Remplissez tous les champs', 'error');
   }
 
   try {
     const cred = await signInWithEmailAndPassword(auth, email, password);
-  
+
     // 🔒 Email/password non vérifié
     if (
       cred.user.providerData.some(p => p.providerId === 'password') &&
@@ -1387,12 +1239,12 @@ el.emailLoginBtn?.addEventListener('click', async () => {
       await signOut(auth);
       return;
     }
-  
+
     // 🔒 RGPD — vérification du consentement
     const userRef = doc(db, 'users', cred.user.uid);
     const snap = await getDoc(userRef);
-  
-    if (snap.exists() && snap.data().consentRGPD !== true) {
+
+    if (!snap.exists() || snap.data().consentRGPD !== true) {
       showModalFeedback(
         "Veuillez accepter la politique de confidentialité pour continuer",
         "error"
@@ -1400,10 +1252,10 @@ el.emailLoginBtn?.addEventListener('click', async () => {
       await signOut(auth);
       return;
     }
-  
+
     // ✅ TOUT est OK
     showModalFeedback('Connexion réussie !', 'success');
-  
+
   } catch (e) {
     if (e.message === 'Firebase: Error (auth/invalid-credential).') {
       showModalFeedback('Mot de passe incorrect', 'error');
@@ -1413,7 +1265,7 @@ el.emailLoginBtn?.addEventListener('click', async () => {
       showModalFeedback('Erreur de connexion', 'error');
     }
   }
-  
+
 });
 
 // Mot de passe oublié
@@ -1444,7 +1296,6 @@ async function createSession({
   startDate = null,
   endDate = null,
   closeDate = null,       // 🆕 date de clôture effective
-  isPublic = true,
   invitedEmails = [],
   inviteCode = null,
   formules = [],          // 🆕 uniquement pour zikr
@@ -1462,7 +1313,6 @@ async function createSession({
     startDate: startDate || null,
     endDate: endDate || null,
     closeDate: closeDate || null,
-    isPublic: !!isPublic,
     groupId,
     invitedEmails: invitedEmails || [],
     inviteCode: inviteCode || null,
@@ -1536,7 +1386,7 @@ async function createSession({
 
 function openGroup(group) {
   const sessionsInGroup = allVisibleSessions.filter(
-    s => s.groupId === group.id && !s.isPublic
+    s => s.groupId === group.id
   );
 
   renderSessions(sessionsInGroup);
@@ -1566,7 +1416,6 @@ async function loadSessions() {
     let visible = false;
 
     // 🟢 EXISTANT
-    //if (d.isPublic) visible = true;
     if (user && d.createdBy === user.uid) visible = true;
     if (
       userEmail &&
@@ -1600,17 +1449,17 @@ async function loadMyGroups() {
 
   const snap = await getDocs(q);
 
- return snap.docs.map(d => {
-  const data = d.data();
-  return {
-    id: d.id,
-    ...data,
-    members: Array.isArray(data.members) ? data.members : [],
-    admins: Array.isArray(data.admins) ? data.admins : []
-  };
-});
+  return snap.docs.map(d => {
+    const data = d.data();
+    return {
+      id: d.id,
+      ...data,
+      members: Array.isArray(data.members) ? data.members : [],
+      admins: Array.isArray(data.admins) ? data.admins : []
+    };
+  });
 
-  
+
 }
 
 let groupsById = {};
@@ -1640,9 +1489,6 @@ async function applyFilter() {
   const user = auth.currentUser;
 
   for (const session of allVisibleSessions) {
-
-    // ❌ sécurité : jamais de publiques
-    if (session.isPublic) continue;
 
     /* ===== FILTRES PAR ONGLET ===== */
 
@@ -1678,11 +1524,7 @@ async function applyFilter() {
     }
 
     // 🗂️ Clôturées
-   /*
-    if (currentFilter === "historique") {
-      if (session.status !== "closed") continue;
-    }
-    */
+
 
     // 🟦 Toutes → rien de plus à filtrer
     list.push(session);
@@ -1727,25 +1569,7 @@ btnFilterZikr.onclick = e => {
   applyFilter();
 };
 
-/*
-btnFilterMine.onclick = e => {
-  activateTab(e.target);
-  currentMainFilter = "mine";
-  currentFilter = "toutes";
-  applyFilter();
-};
-*/
 
-/*
-btnHistorique.onclick = e => {
-  activateTab(e.target);
-
-  // 👇 on ne touche PAS au type
-  currentMainFilter = "historique"; // ou on garde la valeur précédente si tu veux
-  currentFilter = "historique";
-
-  applyFilter();
-};*/
 
 
 
@@ -1851,7 +1675,7 @@ function renderSessionsGroupedByGroup(groups, sessions) {
     if (!isGroupMember(group)) return;
 
     const sessionsInGroup = sessions.filter(
-      s => s.groupId === group.id && !s.isPublic
+      s => s.groupId === group.id
     );
 
     const groupBlock = document.createElement("div");
@@ -1873,45 +1697,9 @@ function renderSessionsGroupedByGroup(groups, sessions) {
     groupBlock.appendChild(header);
 
     const details = document.createElement("div");
-details.className = "group-details hidden";
-/*
-details.innerHTML = `
-  <div class="group-description">
-    ${group.description || "Aucune description"}
-  </div>
+    details.className = "group-details hidden";
 
-  <div class="group-members">
-  <div class="members-header">
-    <h4>Membres</h4>
-
-    ${isAdmin ? `
-      <div class="group-actions">
-        <button class="btn small add-session">+ Campagne</button>
-        <button class="btn small add-member">👥 Ajouter</button>
-      </div>
-    ` : ""}
-  </div>
-
-  <table class="members-table">
-
-      <thead>
-        <tr>
-          <th>Pseudo</th>
-          <th>Email</th>
-          <th>Rôle</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td colspan="2">Chargement…</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-`;*/
-
-details.innerHTML = `
+    details.innerHTML = `
   <div class="group-description">
     ${group.description || "Aucune description"}
   </div>
@@ -1945,50 +1733,50 @@ details.innerHTML = `
   </div>
 `;
 
-groupBlock.appendChild(details);
+    groupBlock.appendChild(details);
 
 
-  details.querySelector(".add-session")?.addEventListener("click", () => {
-  openCreateSessionModal({ groupId: group.id });
-});
+    details.querySelector(".add-session")?.addEventListener("click", () => {
+      openCreateSessionModal({ groupId: group.id });
+    });
 
-details.querySelector(".add-member")?.addEventListener("click", () => {
-  openAddGroupMemberModal(group);
-});
+    details.querySelector(".add-member")?.addEventListener("click", () => {
+      openAddGroupMemberModal(group);
+    });
 
 
     const title = header.querySelector(".group-title");
 
-title.style.cursor = "pointer";
+    title.style.cursor = "pointer";
 
 
-title.addEventListener("click", async () => {
-  const isOpen = !details.classList.contains("hidden");
+    title.addEventListener("click", async () => {
+      const isOpen = !details.classList.contains("hidden");
 
-  // Fermer les autres groupes + reset swipe
-  document.querySelectorAll(".group-details").forEach(d => {
-    if (d !== details) {
-      d.classList.add("hidden");
+      // Fermer les autres groupes + reset swipe
+      document.querySelectorAll(".group-details").forEach(d => {
+        if (d !== details) {
+          d.classList.add("hidden");
 
-      // 🔥 RESET SWIPE
-      d.querySelectorAll(".swipe-content").forEach(row => {
-        row.style.transform = "translateX(0)";
+          // 🔥 RESET SWIPE
+          d.querySelectorAll(".swipe-content").forEach(row => {
+            row.style.transform = "translateX(0)";
+          });
+        }
       });
-    }
-  });
 
-  details.classList.toggle("hidden");
+      details.classList.toggle("hidden");
 
-  if (!isOpen) {
-    await loadGroupMembers(group, details);
-    enable_Swipe();
-  } else {
-    // 🔥 si on referme → reset
-    details.querySelectorAll(".swipe-content").forEach(row => {
-      row.style.transform = "translateX(0)";
+      if (!isOpen) {
+        await loadGroupMembers(group, details);
+        enable_Swipe();
+      } else {
+        // 🔥 si on referme → reset
+        details.querySelectorAll(".swipe-content").forEach(row => {
+          row.style.transform = "translateX(0)";
+        });
+      }
     });
-  }
-});
 
     // 🟨 Groupe vide
     if (sessionsInGroup.length === 0) {
@@ -2003,9 +1791,9 @@ title.addEventListener("click", async () => {
 
     // 🟩 Campagnes
     sessionsInGroup.forEach(session => {
-  const row = renderSingleSessionRow(session);
-  groupBlock.appendChild(row);
-});
+      const row = renderSingleSessionRow(session);
+      groupBlock.appendChild(row);
+    });
 
 
     container.appendChild(groupBlock);
@@ -2039,10 +1827,10 @@ function renderSessions(list, options = {}) {
     const end = formatDateFR(session.endDate);
 
 
-      const groupLabel =
-  showGroupName && session.groupId && groupsById[session.groupId]
-    ? `<div class="session-group">👥 ${groupsById[session.groupId]}</div>`
-    : "";
+    const groupLabel =
+      showGroupName && session.groupId && groupsById[session.groupId]
+        ? `<div class="session-group">👥 ${groupsById[session.groupId]}</div>`
+        : "";
 
 
     row.innerHTML = `
@@ -2087,10 +1875,10 @@ document.getElementById('backToSessionsBtn')
   });
 
 
-  const globalBackBtn = document.getElementById("globalBackBtn");
-  const utilitaireBackBtn = document.getElementById("utilitaireBackBtn");
+const globalBackBtn = document.getElementById("globalBackBtn");
+const utilitaireBackBtn = document.getElementById("utilitaireBackBtn");
 
-  
+
 function showBackBtn() {
   globalBackBtn.classList.remove("hidden");
   utilitaireBackBtn.classList.remove("hidden");
@@ -2103,13 +1891,13 @@ function hideBackBtn() {
 
 globalBackBtn.onclick = () => {
   showPage("dashboard");
-  showSessionsPage(); 
+  showSessionsPage();
   hideBackBtn();
 };
 
 utilitaireBackBtn.onclick = () => {
   showPage("dashboard");
-  showSessionsPage(); 
+  showSessionsPage();
   hideBackBtn();
 };
 
@@ -2165,7 +1953,7 @@ function openAddGroupMemberModal(group) {
   if (!requireGroupAdmin(group)) return;
 
   const modal = openModal(`
-    <div class="modal-card card">
+    <div>
       <h3>Ajouter un membre</h3>
 
      <input id="memberEmail" placeholder="Email du membre" />
@@ -2191,69 +1979,43 @@ function openAddGroupMemberModal(group) {
   modal.querySelector("#addMemberCancel").onclick =
     () => closeModal(modal);
 
-    /*
   modal.querySelector("#addMemberOk").onclick = async () => {
     const email = modal.querySelector("#memberEmail").value.trim().toLowerCase();
+    const role = modal.querySelector("#memberRole").value;
 
-    const q = query(
-      collection(db, "users"),
-      where("email", "==", email)
+    if (!email) return;
+
+    const userSnap = await getDocs(
+      query(collection(db, "users"), where("email", "==", email))
     );
 
-    const snap = await getDocs(q);
-
-    if (snap.empty) {
+    if (userSnap.empty) {
       showModalFeedback("Utilisateur introuvable", "error");
       return;
     }
 
-    const userDoc = snap.docs[0];
+    const userDoc = userSnap.docs[0];
+    const uid = userDoc.id;
 
-    await updateDoc(doc(db, "groups", group.id), {
-      members: arrayUnion(userDoc.id)
-    });
+    // 🔒 limite admins
+    if (role === "admin" && group.admins.length >= 3) {
+      showModalFeedback("❌ Maximum 3 administrateurs par groupe", "error");
+      return;
+    }
+
+    const updates = {
+      members: arrayUnion(uid)
+    };
+
+    if (role === "admin") {
+      updates.admins = arrayUnion(uid);
+    }
+
+    await updateDoc(doc(db, "groups", group.id), updates);
 
     closeModal(modal);
     showModalFeedback("Membre ajouté ✅", "success");
   };
-  */
- modal.querySelector("#addMemberOk").onclick = async () => {
-  const email = modal.querySelector("#memberEmail").value.trim().toLowerCase();
-  const role = modal.querySelector("#memberRole").value;
-
-  if (!email) return;
-
-  const userSnap = await getDocs(
-    query(collection(db, "users"), where("email", "==", email))
-  );
-
-  if (userSnap.empty) {
-    showModalFeedback("Utilisateur introuvable", "error");
-    return;
-  }
-
-  const userDoc = userSnap.docs[0];
-  const uid = userDoc.id;
-
-  // 🔒 limite admins
-  if (role === "admin" && group.admins.length >= 3) {
-    showModalFeedback("❌ Maximum 3 administrateurs par groupe", "error");
-    return;
-  }
-
-  const updates = {
-    members: arrayUnion(uid)
-  };
-
-  if (role === "admin") {
-    updates.admins = arrayUnion(uid);
-  }
-
-  await updateDoc(doc(db, "groups", group.id), updates);
-
-  closeModal(modal);
-  showModalFeedback("Membre ajouté ✅", "success");
-};
 
 }
 
@@ -2286,9 +2048,9 @@ function renderMessagesIntoList(list, snap) {
           <div class="message-text">${m.text}</div>
           <div class="message-time">
             ${m.createdAt?.toDate().toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit'
-            })}
+      hour: '2-digit',
+      minute: '2-digit'
+    })}
           </div>
         </div>
       </div>
@@ -2358,7 +2120,6 @@ function applySessionHeader(meta) {
 
   el.sessionMeta.textContent =
     `${start} → ${end} • ` +
-    `${meta.isPublic ? 'Publique' : 'Privée'} • ` +
     `${meta.status === 'closed' ? 'Clôturée' : 'Ouverte'}`;
 }
 
@@ -2832,74 +2593,74 @@ function renderGrid(juzData) {
       contribsBox.classList.toggle('hidden', isOpen);
     });
 
-  
-    
+
+
 
     assignBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
+      e.stopPropagation();
 
-  openConfirmModal({
-    title: "Choisir ce Juz",
-    message: `Voulez-vous vous engager à lire le Juz n°${j.number} ?`,
-    confirmText: "Oui, je choisis",
-    onConfirm: async () => {
-      const user = auth.currentUser;
-      if (!user) return;
+      openConfirmModal({
+        title: "Choisir ce Juz",
+        message: `Voulez-vous vous engager à lire le Juz n°${j.number} ?`,
+        confirmText: "Oui, je choisis",
+        onConfirm: async () => {
+          const user = auth.currentUser;
+          if (!user) return;
 
-      const userSnap = await getDoc(doc(db, 'users', user.uid));
-      const pseudo = userSnap.data()?.pseudo || 'Utilisateur';
+          const userSnap = await getDoc(doc(db, 'users', user.uid));
+          const pseudo = userSnap.data()?.pseudo || 'Utilisateur';
 
-      await updateDoc(
-        doc(db, SESSIONS_COLLECTION, currentSessionId, 'juz', String(j.number)),
-        {
-          status: 'assigned',
-          assignedTo: user.uid,
-          assignedPseudo: pseudo,
-          assignedAt: serverTimestamp()
+          await updateDoc(
+            doc(db, SESSIONS_COLLECTION, currentSessionId, 'juz', String(j.number)),
+            {
+              status: 'assigned',
+              assignedTo: user.uid,
+              assignedPseudo: pseudo,
+              assignedAt: serverTimestamp()
+            }
+          );
+
+          showModalFeedback("📖 Juz choisi avec succès", "success");
         }
-      );
-
-      showModalFeedback("📖 Juz choisi avec succès", "success");
-    }
-  });
-});
+      });
+    });
 
 
 
     finishBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
+      e.stopPropagation();
 
-  openConfirmModal({
-    title: "Terminer le Juz",
-    message: `Confirmez-vous avoir terminé le Juz n°${j.number} ?`,
-    confirmText: "Oui, terminé",
-    danger: true,
-    onConfirm: async () => {
-      const user = auth.currentUser;
-      if (!user || j.assignedTo !== user.uid) return;
+      openConfirmModal({
+        title: "Terminer le Juz",
+        message: `Confirmez-vous avoir terminé le Juz n°${j.number} ?`,
+        confirmText: "Oui, terminé",
+        danger: true,
+        onConfirm: async () => {
+          const user = auth.currentUser;
+          if (!user || j.assignedTo !== user.uid) return;
 
-      await updateDoc(
-        doc(db, SESSIONS_COLLECTION, currentSessionId, 'juz', String(j.number)),
-        {
-          status: 'finished',
-          finishedAt: serverTimestamp()
+          await updateDoc(
+            doc(db, SESSIONS_COLLECTION, currentSessionId, 'juz', String(j.number)),
+            {
+              status: 'finished',
+              finishedAt: serverTimestamp()
+            }
+          );
+
+          showModalFeedback("✅ Juz marqué comme terminé", "success");
         }
-      );
-
-      showModalFeedback("✅ Juz marqué comme terminé", "success");
-    }
-  });
-});
+      });
+    });
 
 
     el.grid.appendChild(card);
   });
 
-  
+
   if (currentSession?.typeCampagne === 'coran') {
     el.stats.textContent = `Terminés : ${finished} / 30`;
   }
-  
+
 }
 
 async function populateGroupSelect(select, selectedGroupId = null) {
@@ -2919,126 +2680,134 @@ async function populateGroupSelect(select, selectedGroupId = null) {
 }
 
 
+function renderCampaignForm(session = null){
 
-/* ---------- UI: create session modal ---------- */
-function openCreateSessionModal(session = null){
-
-
-  const isEditMode = !!session?.id;
-  const forcedGroupId = session?.groupId || null;
-
-
-  const modal = openModal(`
-    <div class="modal-card card" style="max-width:420px;width:100%">
-      <h3>${isEditMode ? "Modifier la campagne" : "Nouvelle Campagne"}</h3>
-
+  return `
       <input id="ns_name" placeholder="Nom de la campagne" />
-      <label>
-  Groupe :
-  <select id="ns_group">
-    <option value="">— Aucun —</option>
-  </select>
-</label>
 
+      <label>
+        Groupe :
+        <select id="ns_group">
+          <option value="">— Aucun —</option>
+        </select>
+      </label>
 
       <label style="margin-top:8px;display:block">
-    Type de campagne :
-    <select id="ns_type">
-      <option value="coran">Lecture Coran</option>
-      <option value="zikr">Série de Zikr</option>
-    </select>
-  </label>
-  
-  <div id="zikrFormulasCreate" style="display:none;margin-top:10px">
-    <h4>Formules de Zikr</h4>
-  
-    <div class="zikr-formula">
-      <input placeholder="Nom formule" class="zf-name" />
-      <input type="number" placeholder="Objectif" class="zf-target" />
-    </div>
-  
-    <button id="addFormulaBtn" class="btn small" style="margin-top:6px">
-      + Ajouter une formule
-    </button>
-  </div>
-  
-  
-      <div style="display:flex;gap:8px;margin-top:6px">
-        <label style="flex:1">Début: <input id="ns_start" type="date" /></label>
-        <label style="flex:1">Fin: <input id="ns_end" type="date" /></label>
-      </div>
-  
-      <div style="margin-top:8px">
-        
-        <div class="visibility-switch">
-        <label>Visibilité :</label>
-        <span id="labelPrivate">Privée</span>
-          <label class="switch">
-            <input type="checkbox" id="ns_public">
-            <span class="slider"></span>
-          </label>
-          <span id="labelPublic">Publique</span>
+        Type de campagne :
+        <select id="ns_type">
+          <option value="coran">Lecture Coran</option>
+          <option value="zikr">Série de Zikr</option>
+        </select>
+      </label>
+
+      <div id="zikrFormulasCreate" style="display:none;margin-top:10px">
+        <h4>Formules de Zikr</h4>
+
+        <div class="zikr-formula">
+          <input placeholder="Nom formule" class="zf-name" />
+          <input type="number" placeholder="Objectif" class="zf-target" />
         </div>
+
+        <button id="addFormulaBtn" class="btn small" style="margin-top:6px">
+          + Ajouter une formule
+        </button>
       </div>
-  
-      <!-- Emails invités -->
-      <div id="invitedRow" style="margin-top:8px">
-        <label><input id="ns_invited" placeholder="Invités: mame@ex.com, astou@ex.com" />
+
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <label style="flex:1">
+          Début:
+          <input id="ns_start" type="date" />
+        </label>
+        <label style="flex:1">
+          Fin:
+          <input id="ns_end" type="date" />
         </label>
       </div>
-  
-      <!-- Générer un code -->
+
+      <div id="invitedRow" style="margin-top:8px">
+        <input id="ns_invited"
+               placeholder="Invités: mame@ex.com, astou@ex.com" />
+      </div>
+
       <div id="genCodeRow" style="margin-top:8px">
-        <label> Un code d'invitation sera généré</label>
+        <small>Un code d'invitation sera généré</small>
       </div>
-  
-      <hr style="margin:16px 0">
-      
-      <div style="display:flex;gap:8px;margin-top:12px">
-        <button id="ns_create" class="btn btn-success">
-          ${isEditMode ? "Enregistrer" : "Démarrer"}
-        </button>
-        <button id="ns_cancel" class="btn">Annuler</button>
-      </div>
-    </div>`);
-
-      const groupSelect = modal.querySelector("#ns_group");
-      if (groupSelect && forcedGroupId) {
-        groupSelect.value = forcedGroupId;
-        groupSelect.disabled = true; // 🔒 verrouillé
-        populateGroupSelect(groupSelect, forcedGroupId);
-      }
-if (groupSelect && forcedGroupId) {
-  const label = document.createElement("small");
-  label.style.color = "#666";
-  label.style.display = "block";
-  label.style.marginTop = "4px";
-  label.textContent = "Cette campagne sera ajoutée à ce groupe";
-
-  groupSelect.parentNode.appendChild(label);
+  `;
 }
 
 
+/* ---------- UI: create session modal ---------- */
 
 
-    if (isEditMode) {
-      modal.querySelector('#ns_name').value = session.name || '';
-      modal.querySelector('#ns_type').value = session.typeCampagne || 'coran';
-      modal.querySelector('#ns_start').value = session.startDate || '';
-      modal.querySelector('#ns_end').value = session.endDate || '';
-      modal.querySelector('#ns_public').checked = !!session.isPublic;
-      modal.querySelector('#ns_type').disabled = true;
-    
-      if (Array.isArray(session.invitedEmails)) {
-        modal.querySelector('#ns_invited').value =
-          session.invitedEmails.join(', ');
-      }
+
+async function getSessionById(sessionId) {
+  const snap = await getDoc(doc(db, SESSIONS_COLLECTION, sessionId));
+  if (!snap.exists()) return null;
+
+  return {
+    id: snap.id,
+    ...snap.data()
+  };
+}
+
+
+function openCreateSessionModal(session = null) {
+  return new Promise(resolve => {
+
+  const returnDataMode = session?.returnData === true;
+  const isEditMode = !!session?.id;
+  const forcedGroupId = session?.groupId || null;
+
+  const modal = openModal(modalLayout({
+    title: isEditMode ? "Modifier la campagne" : "Nouvelle campagne",
+    body: renderCampaignForm(session),
+    footer: `
+      <button id="ns_create" class="btn btn-success">
+        ${isEditMode ? "Enregistrer" : "Démarrer"}
+      </button>
+      <button id="ns_cancel" class="btn close-modal-btn">Annuler</button>
+    `
+  }));
+
+
+
+  const groupSelect = modal.querySelector("#ns_group");
+  if (groupSelect && forcedGroupId) {
+    populateGroupSelect(groupSelect, forcedGroupId);
+
+    if (forcedGroupId) {
+      groupSelect.value = forcedGroupId;
+      groupSelect.disabled = true;
     }
-    
+
+    const label = document.createElement("small");
+    label.style.color = "#666";
+    label.style.display = "block";
+    label.style.marginTop = "4px";
+    label.textContent = "Cette campagne sera ajoutée à ce groupe";
+
+    groupSelect.parentNode.appendChild(label);
+  }
+
+
+
+
+  if (isEditMode) {
+    modal.querySelector('#ns_name').value = session.name || '';
+    modal.querySelector('#ns_type').value = session.typeCampagne || 'coran';
+    modal.querySelector('#ns_start').value = session.startDate || '';
+    modal.querySelector('#ns_end').value = session.endDate || '';
+    modal.querySelector('#ns_type').disabled = true;
+
+    if (Array.isArray(session.invitedEmails)) {
+      modal.querySelector('#ns_invited').value =
+        session.invitedEmails.join(', ');
+    }
+  }
+
   // ----- Références DOM (TOUJOURS AVANT utilisation) -----
   const startDate = modal.querySelector("#ns_start");
   const endDate = modal.querySelector("#ns_end");
-  const publicCheckbox = modal.querySelector("#ns_public");
   const invitedInput = modal.querySelector("#ns_invited");
 
   const typeSelect = modal.querySelector("#ns_type");
@@ -3046,19 +2815,6 @@ if (groupSelect && forcedGroupId) {
   const addFormulaBtn = modal.querySelector("#addFormulaBtn");
 
 
-  // État initial : privé
-  invitedInput.disabled = false;
-
-  publicCheckbox.addEventListener("change", () => {
-    const isPublic = publicCheckbox.checked;
-
-    // Si public → pas d’invités manuels
-    invitedInput.disabled = isPublic;
-    // Nettoyage si on repasse en public
-    if (isPublic) {
-      invitedInput.value = "";
-    }
-  });
 
   addFormulaBtn.addEventListener("click", () => {
     const container = zikrBlock.querySelector(".zikr-formula").parentNode;
@@ -3123,11 +2879,11 @@ if (groupSelect && forcedGroupId) {
           "Merci de choisir un nom respectueux.", 'info');
         return;
       }
-      
+
 
       let formules = [];
 
-      if (!isEditMode && typeCampagne === 'zikr') {
+      if (typeCampagne === 'zikr') {
         modal.querySelectorAll('.zikr-formula').forEach(row => {
           const fname = row.querySelector('.zf-name').value.trim();
           const target = Number(row.querySelector('.zf-target').value);
@@ -3143,10 +2899,8 @@ if (groupSelect && forcedGroupId) {
         }
       }
 
-      const isPublic = publicCheckbox.checked;
-      const inviteCode = !isPublic
-        ? Math.random().toString(36).slice(2, 8).toUpperCase()
-        : null;
+
+      const inviteCode = Math.random().toString(36).slice(2, 8).toUpperCase();
       const start = startDate.value;
       const end = endDate.value;
 
@@ -3165,13 +2919,12 @@ if (groupSelect && forcedGroupId) {
       const groupId = modal.querySelector("#ns_group")?.value || null;
 
       if (isEditMode) {
-         await updateDoc(
+        await updateDoc(
           doc(db, SESSIONS_COLLECTION, session.id),
           {
             name,
             startDate: start,
             endDate: end,
-            isPublic,
             invitedEmails: parseCSVemails(invitedInput.value),
             updatedAt: serverTimestamp()
           }
@@ -3179,25 +2932,39 @@ if (groupSelect && forcedGroupId) {
         sessionId = session.id; // 👈 CRUCIAL
         showModalFeedback("Campagne mise à jour", "success");
       } else {
+
+        // mode formulaire utilisé comme sous-composant
+        if (returnDataMode) {
+          closeModal(modal);
+          resolve({
+            name,
+            typeCampagne,
+            startDate: start,
+            endDate: end,
+            invitedEmails: parseCSVemails(invitedInput.value),
+            formules,
+            groupId
+          });
+          return;
+        }
+      
+        // 👇 MODE NORMAL → création Firestore
         sessionId = await createSession({
           name,
           typeCampagne,
-          startDate: start || null,
-          endDate: end || null,
-          isPublic,
+          startDate: start,
+          endDate: end,
           invitedEmails: parseCSVemails(invitedInput.value),
-          inviteCode,
           formules,
-          groupId 
+          groupId,
+          inviteCode
         });
       }
 
 
       closeModal(modal);
-      await loadSessions();
-
-     // const session = allVisibleSessions.find(s => s.id === sessionId);
-      const createdSession = allVisibleSessions.find(s => s.id === sessionId);
+      
+      const createdSession = await getSessionById(sessionId);
 
 
       if (!createdSession) {
@@ -3206,6 +2973,7 @@ if (groupSelect && forcedGroupId) {
       }
 
       await openSession(createdSession);
+      await loadSessions();
 
       // 🔔 Feedback APRÈS ouverture (UX parfaite)
       if (inviteCode) {
@@ -3225,10 +2993,64 @@ if (groupSelect && forcedGroupId) {
   if (isEditMode && session.status === 'closed') {
     modal.querySelector('#ns_create').disabled = true;
   }
-  
+
   // ----- Annuler -----
-  modal.querySelector('#ns_cancel').onclick = () => closeModal(modal);
+  //modal.querySelector('#ns_cancel').onclick = () => closeModal(modal);
+  modal.querySelector('#ns_cancel').onclick = () => {
+    closeModal(modal);
+    resolve(null);
+  };
+});
 }
+
+/*
+function openCreateSessionModal(session=null){
+
+  const prefix="cs_";
+
+  const modal = openModal(modalLayout({
+    title: isEditMode ? "Modifier la campagne" : "Nouvelle campagne",
+    body: renderCampaignForm(session),
+    footer: `
+      <button id="ns_create" class="btn btn-success">
+        ${isEditMode ? "Enregistrer" : "Démarrer"}
+      </button>
+      <button id="ns_cancel" class="btn close-modal-btn">Annuler</button>
+    `
+  }));
+
+
+  modal.querySelector("#saveCampaign").onclick = async ()=>{
+
+    try{
+
+      const data = readCampaignForm(modal,prefix);
+
+      if(session){
+        await updateDoc(doc(db,"sessions",session.id),{
+          ...data,
+          updatedAt: serverTimestamp()
+        });
+
+        showModalFeedback("Campagne mise à jour","success");
+
+      }else{
+
+        await createSession(data);
+        showModalFeedback("Campagne créée","success");
+      }
+
+      closeModal(modal);
+      loadSessions();
+
+    }catch(e){
+      showModalFeedback(e,"error");
+    }
+
+  };
+}
+
+*/
 
 document.getElementById('menuEdit').onclick = () => {
   if (!requireAdmin(currentSession)) return;
@@ -3244,8 +3066,8 @@ document.getElementById('menuEdit').onclick = () => {
 document.getElementById('openPrivacyInfo').addEventListener('click', (e) => {
   e.preventDefault();
 
- const modal = openModal(`
-    <div class="modal-card card" style="max-width:520px">
+  const modal = openModal(`
+    <div>
       <h3>Protection de vos données personnelles</h3>
 
       <p>
@@ -3295,19 +3117,19 @@ function showZikrCampaign(session) {
       id: d.id,
       ...d.data()
     }));
-  
+
     // 📊 STATS ZIKR
     const total = formules.length;
     const finished = formules.filter(f =>
       Number(f.objectif || 0) > 0 &&
       Number(f.finished || 0) === Number(f.objectif || 0)
     ).length;
-  
+
     el.stats.textContent = `Terminés : ${finished} / ${total}`;
-  
+
     renderZikrFormulas(formules, session.id);
   });
-  
+
 
   // 🔥 IMPORTANT : enregistrer pour cleanup
   unsubscribers.push(unsub);
@@ -3487,64 +3309,64 @@ async function renderZikrFormulas(formules, sessionId) {
 
 
 
-validateBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
+    validateBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
 
-  const raw = input.value.trim();
-  const value = Number(raw);
+      const raw = input.value.trim();
+      const value = Number(raw);
 
-  if (!raw || Number.isNaN(value) || value <= 0) {
-    showModalFeedback("Veuillez entrer un nombre valide", "error");
-    return;
-  }
+      if (!raw || Number.isNaN(value) || value <= 0) {
+        showModalFeedback("Veuillez entrer un nombre valide", "error");
+        return;
+      }
 
-  openConfirmModal({
-    title: "Confirmer la contribution",
-    message: `Voulez-vous valider une contribution de ${value} pour « ${f.name} » ?`,
-    confirmText: "Valider",
-    onConfirm: async () => {
-      await validateZikrFormula(
-        currentSessionId,
-        f.id,
-        card
-      );
-    }
-  });
-});
-
-
-      card.querySelectorAll('.contrib-btn.btn-finish').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-              e.stopPropagation();
-
-              openConfirmModal({
-                title: "Terminer la contribution",
-                message: "Confirmez-vous avoir terminé votre contribution ?",
-                confirmText: "Oui, terminé",
-                danger: true,
-                onConfirm: async () => {
-                  const row = btn.closest('.zikr-contributor');
-                  const uid = row.dataset.uid;
-
-                  if (uid !== auth.currentUser.uid) {
-                    showModalFeedback(
-                      "❌ Vous ne pouvez terminer que votre contribution",
-                      "error"
-                    );
-                    return;
-                  }
-
-                  const formulaId = card.dataset.formuleId;
-                  await finishZikrContribution(
-                    currentSessionId,
-                    formulaId,
-                    card
-                  );
-                }
-              });
-            });
-
+      openConfirmModal({
+        title: "Confirmer la contribution",
+        message: `Voulez-vous valider une contribution de ${value} pour « ${f.name} » ?`,
+        confirmText: "Valider",
+        onConfirm: async () => {
+          await validateZikrFormula(
+            currentSessionId,
+            f.id,
+            card
+          );
+        }
       });
+    });
+
+
+    card.querySelectorAll('.contrib-btn.btn-finish').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+
+        openConfirmModal({
+          title: "Terminer la contribution",
+          message: "Confirmez-vous avoir terminé votre contribution ?",
+          confirmText: "Oui, terminé",
+          danger: true,
+          onConfirm: async () => {
+            const row = btn.closest('.zikr-contributor');
+            const uid = row.dataset.uid;
+
+            if (uid !== auth.currentUser.uid) {
+              showModalFeedback(
+                "❌ Vous ne pouvez terminer que votre contribution",
+                "error"
+              );
+              return;
+            }
+
+            const formulaId = card.dataset.formuleId;
+            await finishZikrContribution(
+              currentSessionId,
+              formulaId,
+              card
+            );
+          }
+        });
+      });
+
+    });
 
 
     // 🔽 toggle contributeurs
@@ -3827,15 +3649,19 @@ function showModalFeedback(
   }, duration);
 }
 
-function openModal(html) {
-  // ferme toute modale existante
-  document.querySelectorAll('.modal').forEach(m => m.remove());
 
+function openModal(html) {
+  document.querySelectorAll('.modal').forEach(m => m.remove());
   document.body.classList.add("modal-open");
 
   const modal = document.createElement('div');
   modal.className = 'modal';
-  modal.innerHTML = html;
+
+  modal.innerHTML = `
+    <div class="modal-card">
+      ${html}
+    </div>
+  `;
 
   modal.addEventListener('click', e => {
     if (e.target === modal) closeModal(modal);
@@ -3843,55 +3669,55 @@ function openModal(html) {
 
   document.body.appendChild(modal);
 
-  // déclenche l'animation après le rendu
-  requestAnimationFrame(() => {
-    modal.classList.add('open');
-  });
+  requestAnimationFrame(() => modal.classList.add('open'));
 
   return modal;
 }
 
+
 function closeModal(modal) {
-  // joue l'animation de sortie
   modal.classList.remove('open');
-  modal.querySelector('.modal-card').addEventListener('transitionend', () => {
+
+  setTimeout(() => {
     document.body.classList.remove("modal-open");
     modal.remove();
-  }, { once: true });
+  }, 250);
 }
-
 
 /* ---------- Popup invitation: même système que création de session ---------- */
 
-function openInviteCodeModal() {
-  const modal = openModal(`
-    <div class="modal-card card">
-      <h3>Campagne Privée</h3>
 
+function openInviteCodeModal() {
+
+  const modal = openModal(modalLayout({
+    title: "Campagne privée",
+
+    body: `
       <input id="inviteCodeInput" placeholder="Code d’invitation" />
 
-      <p id="inviteError" style="color:red;min-height:20px"></p>
+      <p id="inviteError" style="color:red;min-height:20px;margin-top:8px"></p>
+    `,
 
-      <hr style="margin:16px 0">
-
-      <div style="display:flex;gap:8px;margin-top:12px;">
-        <button id="validateInviteCodeBtn" class="btn btn-success">Rejoindre</button>
-        <button id="closeInviteModal" class="btn">Annuler</button>
-      </div>
-    </div>
-  `);
-
-  modal.querySelector('#closeInviteModal').onclick = () => closeModal(modal);
+    footer: `
+      <button id="validateInviteCodeBtn" class="btn btn-success">
+        Rejoindre
+      </button>
+      <button id="closeInviteModal" class="btn close-modal-btn">
+        Annuler
+      </button>
+    `
+  }));
 
   modal.querySelector('#validateInviteCodeBtn').onclick = async () => {
-    const code = document.getElementById("inviteCodeInput").value.trim();
+
+    const code = modal.querySelector("#inviteCodeInput").value.trim();
     const user = auth.currentUser;
 
     if (!code) {
-
       showModalFeedback("Veuillez entrer un code.");
       return;
     }
+
     if (!user) {
       showModalFeedback("Vous devez être connecté.");
       return;
@@ -3917,61 +3743,53 @@ function openInviteCodeModal() {
       invitedEmails: arrayUnion(user.email)
     });
 
-
     showModalFeedback("Invitation acceptée 🎉");
 
-
     setTimeout(() => {
-      document.body.removeChild(modal);
+      closeModal(modal);
       loadSessions();
-    }, 1000);
+    }, 800);
   };
 }
-
 /* ---------- Ouverture depuis le bouton ---------- */
-/*
+
 
 document.getElementById("joinWithCodeBtn")
-  .addEventListener("click", openInviteCodeModal);
-*/
-
-  document.getElementById("joinWithCodeBtn")
   .addEventListener("click", openJoinMainModal);
 
-function openJoinMainModal() {
-  const modal = openModal(`
-    <div class="modal-card card" style="max-width:420px">
-      <h3>Rejoindre</h3>
 
+function openJoinMainModal() {
+
+  const modal = openModal(modalLayout({
+    title: "Rejoindre",
+
+    body: `
       <div class="join-options">
 
         <button id="joinCampaignBtn" class="btn btn-primary full">
-          🔐 Rejoindre une campagne privée
+          🔐 Une campagne privée
         </button>
 
         <button id="joinGroupBtnModal" class="btn btn-success full">
-          👥 Rejoindre un groupe
+          👥 Un groupe
         </button>
 
       </div>
+    `,
 
-      <hr style="margin:16px 0">
-
-      <button id="closeJoinMain" class="btn">Annuler</button>
-    </div>
-  `);
-
-  modal.querySelector("#closeJoinMain").onclick = () =>
-    closeModal(modal);
+    footer: `
+      <button id="closeJoinMain" class="btn close-modal-btn">Annuler</button>
+    `
+  }));
 
   modal.querySelector("#joinCampaignBtn").onclick = () => {
     closeModal(modal);
-    openInviteCodeModal(); // 🔐 déjà existant
+    openInviteCodeModal();
   };
 
   modal.querySelector("#joinGroupBtnModal").onclick = () => {
     closeModal(modal);
-    openJoinGroupModal(); // 👥 déjà existant
+    openJoinGroupModal();
   };
 }
 
@@ -4265,7 +4083,7 @@ profileEditionLink?.addEventListener("click", (e) => {
 function openProfileCodeModal() {
 
   const modal = openModal(`
-      <div class="modal-card card">
+      <div>
 
           <button id="logoutFromProfile" class="logout-icon" title="Déconnexion">
       <svg
@@ -4359,10 +4177,10 @@ function openProfileCodeModal() {
     showModalFeedback('Profil mis à jour ✅');
   };
 
-  
+
   modal.querySelector('#logoutFromProfile').onclick = () => {
     const modalConfirm = openModal(`
-      <div class="modal-card card">
+      <div>
         <h3>Déconnexion</h3>
         <p>Vous voulez vous déconnecter ?</p>
   
@@ -4374,10 +4192,10 @@ function openProfileCodeModal() {
         </div>
       </div>
     `);
-  
+
     document.getElementById('confirmLogout').onclick = async () => {
-      
-  
+
+
       await signOut(auth);
       showModalFeedback('Déconnexion réussie!', 'success');
 
@@ -4387,14 +4205,14 @@ function openProfileCodeModal() {
       showPage('home');
 
       hideBottomBar();
-     
+
 
     };
-  
-    document.getElementById('cancelLogout').onclick  = () => closeModal(modalConfirm);
+
+    document.getElementById('cancelLogout').onclick = () => closeModal(modalConfirm);
   };
-  
-  
+
+
 
 }
 
@@ -4408,7 +4226,7 @@ function openConfirmModal({
   onConfirm
 }) {
   const modal = openModal(`
-    <div class="modal-card card">
+    <div>
       <h3>${title}</h3>
       <p style="margin-top:8px">${message}</p>
 
@@ -4424,7 +4242,7 @@ function openConfirmModal({
       </div>
     </div>
   `);
-  
+
 
   modal.querySelector('#confirmCancel').onclick = () => closeModal(modal);
 
@@ -4550,36 +4368,36 @@ async function loadGroupMembers(group, details) {
   const tbody = details.querySelector(".members-table tbody");
   tbody.innerHTML = "";
 
- for (const uid of group.members) {
-  const snap = await getDoc(doc(db, "users", uid));
-  if (!snap.exists()) continue;
+  for (const uid of group.members) {
+    const snap = await getDoc(doc(db, "users", uid));
+    if (!snap.exists()) continue;
 
-  const user = snap.data();
-  const isAdmin = Array.isArray(group.admins) && group.admins.includes(uid);
-  const canEdit = isGroupAdmin(group);
+    const user = snap.data();
+    const isAdmin = Array.isArray(group.admins) && group.admins.includes(uid);
+    const canEdit = isGroupAdmin(group);
 
-  const isSelf = user.uid === auth.currentUser.uid;
+    const isSelf = user.uid === auth.currentUser.uid;
 
-const adminCount = group.members
-  .filter(m => m.role === "admin")
-  .length;
+    const adminCount = group.members
+      .filter(m => m.role === "admin")
+      .length;
 
-const isTargetAdmin = user.role === "admin";
+    const isTargetAdmin = user.role === "admin";
 
-const canRemove =
-  isGroupAdmin(group) &&
-  !isSelf &&
-  (
-    !isTargetAdmin || adminCount > 1
-  );
-
-
+    const canRemove =
+      isGroupAdmin(group) &&
+      !isSelf &&
+      (
+        !isTargetAdmin || adminCount > 1
+      );
 
 
-  const tr = document.createElement("tr");
-  tr.className = "swipe-row";
 
-  tr.innerHTML = `
+
+    const tr = document.createElement("tr");
+    tr.className = "swipe-row";
+
+    tr.innerHTML = `
     <td colspan="3">
       <div class="swipe-wrapper">
        
@@ -4608,28 +4426,28 @@ const canRemove =
     </td>
   `;
 
-  // 🔧 EVENTS
-  tr.querySelector(".edit-role")?.addEventListener("click", () => {
-    openEditMemberRoleModal(group, uid, isAdmin);
-  });
-
-  tr.querySelector(".remove-member")?.addEventListener("click", () => {
-    openConfirmModal({
-      title: "Supprimer le membre",
-      message: "Ce membre sera retiré du groupe.",
-      danger: true,
-      onConfirm: async () => {
-        await updateDoc(doc(db, "groups", group.id), {
-          members: group.members.filter(id => id !== uid),
-          admins: group.admins.filter(id => id !== uid)
-        });
-        showModalFeedback("Membre supprimé ✅", "success");
-      }
+    // 🔧 EVENTS
+    tr.querySelector(".edit-role")?.addEventListener("click", () => {
+      openEditMemberRoleModal(group, uid, isAdmin);
     });
-  });
 
-  tbody.appendChild(tr);
-}
+    tr.querySelector(".remove-member")?.addEventListener("click", () => {
+      openConfirmModal({
+        title: "Supprimer le membre",
+        message: "Ce membre sera retiré du groupe.",
+        danger: true,
+        onConfirm: async () => {
+          await updateDoc(doc(db, "groups", group.id), {
+            members: group.members.filter(id => id !== uid),
+            admins: group.admins.filter(id => id !== uid)
+          });
+          showModalFeedback("Membre supprimé ✅", "success");
+        }
+      });
+    });
+
+    tbody.appendChild(tr);
+  }
 
   if (!tbody.children.length) {
     tbody.innerHTML = `
@@ -4643,53 +4461,6 @@ const canRemove =
 
 
 }
-
-/*
-function enable_Swipe() {
-  let startX = 0;
-
-  document.querySelectorAll(".swipe-content").forEach(el => {
-    el.addEventListener("touchstart", e => {
-      startX = e.touches[0].clientX;
-    });
-
-    el.addEventListener("touchmove", e => {
-      const diff = startX - e.touches[0].clientX;
-
-      if (diff > 50) {
-        el.style.transform = "translateX(-120px)";
-      }
-
-      if (diff < -50) {
-        el.style.transform = "translateX(0)";
-      }
-    });
-  });
-}
-*/
-/*
-function enable_Swipe() {
-  document.querySelectorAll(".swipe-content").forEach(el => {
-    let startX = 0;
-
-    el.addEventListener("touchstart", e => {
-      startX = e.touches[0].clientX;
-    });
-
-    el.addEventListener("touchmove", e => {
-      const diff = startX - e.touches[0].clientX;
-
-      if (diff > 60) {
-        el.style.transform = "translateX(-120px)";
-      }
-
-      if (diff < -60) {
-        el.style.transform = "translateX(0)";
-      }
-    });
-  });
-}
-*/
 
 function enable_Swipe() {
   document.querySelectorAll(".swipe-content").forEach(el => {
@@ -4723,7 +4494,7 @@ function enable_Swipe() {
 
 function openEditMemberRoleModal(group, uid, isAdmin) {
   const modal = openModal(`
-    <div class="modal-card card">
+    <div>
       <h3>Modifier le rôle</h3>
 
       <select id="editRole">
