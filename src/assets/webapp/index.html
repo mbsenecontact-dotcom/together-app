@@ -19,17 +19,18 @@
   <header class="header">
     
     <div class="logo">
-      <h2>To-Gether App</h2>
+      <h2>T-TogeTher App</h2>
     </div>
 
     <nav class="header-right">
-      
-      <select id="languageSelect" class="lang-select">
-        <option value="fr" data-flag="🇫🇷">🇫🇷 Français</option>
-        <option value="wo" data-flag="🇸🇳">🇸🇳 Wolof</option>
-        <option value="en" data-flag="🇬🇧">🇬🇧 Anglais</option>
+      <!--
+        <select id="languageSelect" class="lang-select">
+          <option value="fr" data-flag="🇫🇷">🇫🇷 Français</option>
+          <option value="wo" data-flag="🇸🇳">🇸🇳 Wolof</option>
+          <option value="en" data-flag="🇬🇧">🇬🇧 Anglais</option>
 
-      </select>
+        </select>
+      -->
       <div id="menuUserAvatar" class="avatar-sm">
         <img src="default.jpg" alt="Avatar utilisateur" class="avatar" />
       </div>
@@ -155,7 +156,7 @@
           Campagnes
         </button>
         
-        <h3 id="sessionTitle">Lecture</h3>
+        <h4 id="sessionTitle">Lecture</h4>
         <div class="session-actions">
 
           <button
@@ -169,9 +170,10 @@
           </button>
         
           <div id="sessionMenu" class="session-menu hidden" role="menu">
-            <button class="menu-item" id="menuShare" role="menuitem">
+            <!-- PARTAGE CAMPAGNE -->
+            <button class="menu-item" id="menuShareCampaign" role="menuitem">
               <i class="fa-solid fa-share-nodes"></i>
-              <span class="value" id="inviteCodeValue"></span>
+              <span class="value" id="inviteCodeCampaign"></span>
             </button>
             
         
@@ -179,6 +181,11 @@
               <i class="fa-solid fa-pen"></i>
               Modification
             </button>
+
+            <!--<button class="menu-item" id="menuDuplicate" role="menuitem">
+              <i class="fa-solid fa-pen"></i>
+              Duplication
+            </button>-->
 
             <button id="menuDiscussion" class="menu-item"  role="menuitem">
               <i class="fa-solid fa-comments"></i>
@@ -300,9 +307,10 @@
     <!-- Nouvelle Campagne -->
     <button id="newSessionBtn" class="bottom-btn">
       <span class="icon-circle">
-        <i class="fa-solid fa-plus icon"></i>
+        
+        <i class="fa-sharp fa-solid fa-handshake icon"></i>
       </span>
-      <span class="label">Créer</span>
+      <span class="label">Démarrer</span>
     </button>
 
         <!-- Publicité -->

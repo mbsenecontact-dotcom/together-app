@@ -13,9 +13,9 @@
 
   /* Z-INDEX – hiérarchie claire */
   --z-base: 1;                 /* contenu normal */
-  --z-header: 100;             /* header sticky */
   --z-campagne-menu: 300;      /* menu ⋮ Campagnes */
   --z-session-actions: 400;    /* ⋮ Juz / Zikr */
+  --z-header: 401;             /* header sticky */
   --z-session-menu: 500;       /* menus déroulants */
   --z-bottom-bar: 600;         /* barre du bas */
   --z-scroll-btn: 700;         /* bouton scroll */
@@ -648,11 +648,8 @@ main {
 
 .juz-header {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
   align-items: center;
-
-  min-width: 0; /* ⭐ essentiel */
+  justify-content: space-between;
 }
 
 .juz-number {
@@ -1349,10 +1346,9 @@ main {
 
 .zikr-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
 }
-
 .zikr-body {
   margin-top: 8px;
   display: flex;
@@ -1425,12 +1421,6 @@ main {
   font-size: 1rem;
 }
 
-.toggle-contribs.open .chevron {
-  transform: rotate(180deg);
-  background: #0d6efd;
-  color: #fff;
-  border-color: #0d6efd;
-}
 
 
 .zikr-contributor {
@@ -1495,7 +1485,9 @@ main {
 .toggle-contribs[aria-expanded="true"] .chevron {
   transform: rotate(180deg);
 }
-
+.toggle-contribs[aria-expanded="true"] {
+  color: #2980b9;
+}
 
 
 
@@ -2655,17 +2647,7 @@ body.modal-open .bottom-actions {
   font-weight: 500;
 }
 
-.group-header {
-  position: sticky;
-  top: 0;
-  background: #fff;
-  z-index: 5;
-  padding: 8px 10px;
-  border-bottom: 1px solid #eee;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+
 
 .group-actions {
   display: flex;
@@ -2685,6 +2667,7 @@ body.modal-open .bottom-actions {
   padding: 12px;
   background: #fafafa;
   border-top: 1px solid #eee;
+  border-radius: 16px;
 }
 
 .group-details.hidden {
@@ -3122,4 +3105,283 @@ body.modal-open .bottom-actions {
 .formula-delete{
   color:#e53935;
   font-weight:600;
+}
+
+
+/* CARTE UNIFIÉE */
+.unified-card {
+  background: #f7f7f7;
+  border-radius: 14px;
+  padding: 14px;
+  margin: 10px 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* CONTENU */
+.card-main strong {
+  font-size: 16px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.card-meta {
+  color: #555;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+/* BADGES */
+.card-badge {
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  display: inline-block;
+  margin-bottom: 10px;
+}
+
+.card-badge.admin {
+  background: #ffe9c2;
+  color: #a86b00;
+}
+
+.card-badge.member {
+  background: #e7f1ff;
+  color: #0b5ed7;
+}
+
+/* BOUTONS LARGEUR MAX */
+.btn.full {
+  width: 100%;
+  display: block;
+  margin-top: 8px;
+}
+
+.btn.danger {
+  background: #e74c3c;
+  color: white;
+}
+
+.group-block {
+  background: #f8f8f8;
+  border-radius: 16px;
+  margin-bottom: 18px;
+  padding: 10px;
+}
+
+
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.group-details {
+  margin-top: 10px;
+}
+
+.group-description {
+  font-size: 14px;
+  color: #555;
+  margin-bottom: 12px;
+}
+
+.members-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.members-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+}
+
+.members-table th,
+.members-table td {
+  padding: 6px;
+  font-size: 14px;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.group-share-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #777;
+  font-size: 14px;
+  padding: 6px;
+  border-radius: 50%;
+  transition: background .15s ease, color .15s ease;
+}
+
+.group-share-btn:hover {
+  background: rgba(0,0,0,.06);
+  color: #25D366;
+}
+
+.group-share-btn:active {
+  transform: scale(.9);
+}
+
+.group-header label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+ 
+.group-block {
+  background: #f8f8f8;
+  border-radius: 16px;
+  margin-bottom: 18px;
+  padding: 10px;
+}
+
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.group-details {
+  margin-top: 10px;
+}
+
+.group-description {
+  font-size: 14px;
+  color: #555;
+  margin-bottom: 12px;
+}
+
+.members-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.members-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+}
+
+.members-table th,
+.members-table td {
+  padding: 6px;
+  font-size: 14px;
+}
+
+.group-sessions {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+
+/* ligne principale */
+.group-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+
+.group-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.group-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.group-badge {
+  background: #eef3f1;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #2c6f57;
+  font-weight: 600;
+}
+
+/* boutons internes comme zikr */
+.group-actions-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.group-action {
+  flex: 1;
+  border: none;
+  background: #f1f3f4;
+  border-radius: 10px;
+  padding: 8px;
+  font-weight: 600;
+}
+
+/* animation chevron */
+.chevron {
+  transition: transform .25s ease;
+}
+/* bouton */
+.group-toggle {
+  color: #777;
+  transition: color .2s ease;
+}
+
+/* icône */
+.group-toggle .chevron {
+  transition: transform .25s ease;
+}
+
+/* ouvert */
+.group-toggle[aria-expanded="true"] {
+  color: #2980b9;
+}
+
+.group-toggle[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+.group-context-block{
+  margin-top:14px;
+  padding:12px;
+  border-radius:12px;
+  background:#f6f7f9;
+  font-size:13px;
+}
+
+.group-context-title{
+  font-weight:600;
+  margin-bottom:6px;
+  color:#444;
+}
+
+.group-context-item{
+  padding:6px 0;
+  border-bottom:1px solid #e6e6e6;
+}
+
+.group-context-item:last-child{
+  border-bottom:none;
+}
+
+.group-context-empty{
+  opacity:.6;
+  font-style:italic;
 }
