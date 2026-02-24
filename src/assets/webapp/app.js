@@ -3604,7 +3604,7 @@ async function renderZikrFormulas(formules, sessionId) {
     card.innerHTML = `
     <div class="zikr-header">
       <span class="zikr-title">${f.name}</span>
-      <span class="zikr-title">(${formatNumber(objectif)})</span>
+      <span class="juz-badge badge-free">${formatNumber(objectif)}</span>
     </div>
 
 <div class="zikr-body">
