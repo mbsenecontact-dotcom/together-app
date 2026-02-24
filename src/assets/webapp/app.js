@@ -2037,6 +2037,21 @@ async function loadGroupMembersContext(group, modal){
     console.error(e);
   }
 }
+
+async function reloadSingleGroupUI(groupId) {
+
+  // 1️⃣ recharger groupes en mémoire
+  await loadGroupsContext();
+
+  // 2️⃣ recharger sessions visibles
+  await loadSessions();
+
+  // 3️⃣ si onglet groupes ouvert → re-render uniquement lui
+  if (currentMainFilter === "groupes" || btnGroupes.classList.contains("active")) {
+    renderSessionsGroupedByGroup(myGroups, allVisibleSessions);
+  }
+}
+
 function openAddGroupMemberModal(group) {
   if (!requireGroupAdmin(group)) return;
 
@@ -2102,6 +2117,12 @@ function openAddGroupMemberModal(group) {
     }
 
     await updateDoc(doc(db, "groups", group.id), updates);
+
+    /* 🔥 INVALIDER LE CACHE */
+    groupMembersCache.delete(group.id);
+
+    /* 🔥 RELOAD CONTEXT GROUPE SANS QUITTER LA PAGE */
+    await reloadSingleGroupUI(group.id);
 
     closeModal(modal);
     showModalFeedback("Membre ajouté ✅", "success");
@@ -3359,17 +3380,13 @@ async function openCreateSessionModal(options = {}) {
         /* ===== CREATE / GROUP ADD ===== */
         await createSession(data);
 
-          if (data.groupId) {
-            groupSessionsCache.delete(data.groupId); // 🔥 refresh cache
-          }
-
-        showModalFeedback(
-          isGroupAddMode ? "Campagne ajoutée au groupe" : "Campagne créée",
-          "success"
-        );
+        if (data.groupId) {
+          groupSessionsCache.delete(data.groupId);
+          await reloadSingleGroupUI(data.groupId);
+        }
 
         closeModal(modal);
-        await loadSessions();
+        showModalFeedback("Campagne ajoutée au groupe", "success");
 
       } catch (e) {
         showModalFeedback(e, "error");
